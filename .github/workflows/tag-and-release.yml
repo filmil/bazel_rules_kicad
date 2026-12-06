@@ -3,7 +3,8 @@
 # * skips everything when HEAD is already released;
 # * tags a new release based on main top of tree (at least a patch bump);
 # * builds the source archive with git archive and uploads it;
-# * publishes the release to the filmil registry and to the BCR.
+# * publishes the release to the filmil registry, and to the BCR only when
+#   publish_bcr is ticked.
 #
 # It runs by hand only for now; see the comment on `on:`.
 name: Tag and Release
@@ -21,6 +22,15 @@ on:
         description: >-
           Release and publish even when HEAD is already released. Bumps the
           patch version.
+        type: boolean
+        default: false
+        required: false
+      publish_bcr:
+        description: >-
+          Also open the release's pull request on the Bazel Central
+          Registry. Off by default: run BCR's presubmit matrix locally
+          first. A release can go to the BCR later, by hand, with
+          "Publish on Bazel Central Registry" and its tag.
         type: boolean
         default: false
         required: false
@@ -153,10 +163,12 @@ jobs:
     secrets:
       BCR_PUBLISH_TOKEN: ${{ secrets.BCR_PUBLISH_TOKEN }}
 
-  # The same release, published to the Bazel Central Registry.
+  # The same release, published to the Bazel Central Registry, only when
+  # publish_bcr is ticked (operator, 2026-12-06: as hdlf_rules_em, the BCR
+  # waits for a local run of its presubmit matrix).
   publish-bcr:
     needs: [tag, release]
-    if: ${{ needs.tag.outputs.tag_name != '' }}
+    if: ${{ needs.tag.outputs.tag_name != '' && inputs.publish_bcr }}
     uses: ./.github/workflows/publish-bcr.yml
     with:
       tag_name: ${{ needs.tag.outputs.tag_name }}
