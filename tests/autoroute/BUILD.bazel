@@ -9,6 +9,12 @@
 load("//kicad:defs.bzl", "determinism_test", "golden_test", "kicad_autoroute", "kicad_drc_test", "kicad_pcb", "kicad_render", "swap_test")
 load(":action_test.bzl", "autoroute_action_test", "autoroute_no_rules_action_test", "autoroute_options_action_test")
 
+# tests/fill_zones routes its copy of this board with the same rules.
+exports_files(
+    ["rules.kicad_dru"],
+    visibility = ["//tests:__subpackages__"],
+)
+
 kicad_pcb(
     name = "placed",
     board = "board.kicad_pcb",

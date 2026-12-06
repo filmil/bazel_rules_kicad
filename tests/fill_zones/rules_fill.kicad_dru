@@ -1,7 +1,9 @@
 (version 1)
-# A fabricator's rules, as kicad_autoroute reads them: Freerouting keeps
-# the largest clearance (0.3 mm, the board edge's), and tracks at least
-# 0.25 mm wide. The line below is a comment, so it does not count.
+# The autoroute test's rules, with one more: copper zones keep 0.5 mm from
+# other copper, more than the zone's own 0.3 mm. The fill must keep it,
+# so that the filled board's DRC passes: the rules reach the filler. The
+# routing uses ../autoroute's rules, without it. The line below is a
+# comment, so it does not count.
 # (rule "ignored" (constraint clearance (min 5mm)))
 (rule "Trace Spacing"
 	(condition "A.Type == 'Track' && B.Type == 'Track'")
@@ -15,3 +17,6 @@
 (rule "Via Hole to Trace"
 	(condition "A.Type == 'Via' && B.Type == 'Track'")
 	(constraint hole_clearance (min 0.25mm)))
+(rule "Zone Clearance"
+	(condition "A.Type == 'Zone'")
+	(constraint clearance (min 0.5mm)))
