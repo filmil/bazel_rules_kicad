@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# The script that kicad_fill_zones runs with KiCad's own Python: the zone
+# filler is in its pcbnew module, and kicad-cli has no command for it.
+exports_files(
+    ["fill.py"],
+    visibility = ["//visibility:public"],
+)

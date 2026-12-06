@@ -15,6 +15,7 @@ bzl_library(
         "drill.bzl",
         "erc.bzl",
         "extensions.bzl",
+        "fill.bzl",
         "freerouting_toolchain.bzl",
         "gerbers.bzl",
         "golden.bzl",

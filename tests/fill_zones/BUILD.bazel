@@ -1,0 +1,81 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# kicad_fill_zones: the autoroute test's board (board.kicad_pcb, copied
+# with a GND zone added on B.Cu, unfilled) is routed by Freerouting with
+# the fabricator's rules (rules.kicad_dru), and its zone filled by KiCad's
+# own filler. The filled board must pass the DRC with the same rules, which
+# also fails on unconnected items; the report must list the zone, filled;
+# the fill must be deterministic and use only tools from toolchains.
+load("//kicad:defs.bzl", "determinism_test", "golden_test", "kicad_autoroute", "kicad_drc_test", "kicad_fill_zones", "kicad_pcb", "kicad_render", "swap_test")
+
+kicad_pcb(
+    name = "placed",
+    board = "board.kicad_pcb",
+    design_rules = "rules.kicad_dru",
+    netlist = "circuit.net",
+    deps = ["@kicad_libs//:footprints"],
+)
+
+kicad_autoroute(
+    name = "routed",
+    pcb = ":placed",
+)
+
+kicad_pcb(
+    name = "routed_pcb",
+    board = ":routed",
+    design_rules = "rules.kicad_dru",
+    netlist = "circuit.net",
+    deps = ["@kicad_libs//:footprints"],
+)
+
+kicad_fill_zones(
+    name = "filled",
+    pcb = ":routed_pcb",
+)
+
+kicad_pcb(
+    name = "filled_pcb",
+    board = ":filled",
+    design_rules = "rules.kicad_dru",
+    netlist = "circuit.net",
+    deps = ["@kicad_libs//:footprints"],
+)
+
+kicad_drc_test(
+    name = "drc_test",
+    size = "small",
+    pcb = ":filled_pcb",
+)
+
+filegroup(
+    name = "report",
+    srcs = [":filled"],
+    output_group = "report",
+)
+
+# The fill report: the GND zone on B.Cu, and the area it covers.
+golden_test(
+    name = "report_test",
+    size = "small",
+    src = ":report",
+    golden = "expected.fill.md",
+)
+
+determinism_test(
+    name = "determinism_test",
+    size = "small",
+    target = ":filled",
+)
+
+swap_test(
+    name = "swap_test",
+    size = "small",
+    targets = [":filled"],
+)
+
+# The filled board's image, for review.
+kicad_render(
+    name = "render",
+    pcb = ":filled_pcb",
+)

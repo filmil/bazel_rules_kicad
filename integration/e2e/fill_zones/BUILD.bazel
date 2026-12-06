@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# kicad_fill_zones as a user of the module calls it: the e2e board, with a
+# GND zone on B.Cu added (placed.kicad_pcb), routed by the registered
+# Freerouting toolchain, and its zone filled in the registered KiCad
+# toolchain's Python. The filled board passes the DRC, schematic parity
+# included, and is the same in two configurations.
+load("@hdlf_rules_kicad//kicad:defs.bzl", "determinism_test", "kicad_autoroute", "kicad_drc_test", "kicad_fill_zones", "kicad_pcb")
+
+kicad_pcb(
+    name = "placed",
+    board = "placed.kicad_pcb",
+    design_rules = "//e2e/autoroute:rules.kicad_dru",
+    schematic = "//e2e:sch",
+)
+
+kicad_autoroute(
+    name = "routed",
+    pcb = ":placed",
+)
+
+kicad_pcb(
+    name = "routed_pcb",
+    board = ":routed",
+    design_rules = "//e2e/autoroute:rules.kicad_dru",
+    schematic = "//e2e:sch",
+)
+
+kicad_fill_zones(
+    name = "filled",
+    pcb = ":routed_pcb",
+)
+
+kicad_pcb(
+    name = "filled_pcb",
+    board = ":filled",
+    design_rules = "//e2e/autoroute:rules.kicad_dru",
+    schematic = "//e2e:sch",
+)
+
+kicad_drc_test(
+    name = "drc_test",
+    size = "small",
+    pcb = ":filled_pcb",
+)
+
+determinism_test(
+    name = "determinism_test",
+    size = "small",
+    target = ":filled",
+)
