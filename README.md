@@ -173,7 +173,10 @@ kicad_pcb(
 )
 ```
 
-Keep-outs stay empty, and the build fails if a zone comes out empty.
+Freerouting leaves a zone's net to the zone, so route with
+`kicad_autoroute(allow_unrouted = True)`; the DRC of the filled board
+fails if the pour leaves a pad unconnected. Keep-outs stay empty, and the
+build fails if a zone comes out empty.
 Its output group `report` lists each zone's net, layers and filled area.
 
 ### 3D models

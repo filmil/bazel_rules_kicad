@@ -16,8 +16,12 @@ kicad_pcb(
     deps = ["@kicad_libs//:footprints"],
 )
 
+# Freerouting leaves GND to its zone, a plane in its eyes, so GND stays
+# unrouted until the fill; the DRC of the filled board fails if the pour
+# leaves any pad unconnected.
 kicad_autoroute(
     name = "routed",
+    allow_unrouted = True,
     pcb = ":placed",
 )
 

@@ -303,6 +303,72 @@ date is removed (spec D2), so the same schematic gives the same bytes.
 | <a id="kicad_erc_report-schematic"></a>schematic |  The schematic (`kicad_schematic`).   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
 
 
+<a id="kicad_fill_zones"></a>
+
+## kicad_fill_zones
+
+<pre>
+load("@hdlf_rules_kicad//kicad:defs.bzl", "kicad_fill_zones")
+
+kicad_fill_zones(<a href="#kicad_fill_zones-name">name</a>, <a href="#kicad_fill_zones-pcb">pcb</a>)
+</pre>
+
+A board with its zones filled by KiCad's own zone filler.
+
+A zone (a copper pour, such as a GND plane) is only an outline until it
+is filled; KiCad fills it in pcbnew, and kicad-cli has no command for it.
+This rule runs the same filler, in the KiCad toolchain's own Python
+(`kicad_python`), so a board built by rules, such as one routed by
+`kicad_autoroute`, gets its pours as copper.
+
+```starlark
+kicad_autoroute(
+    name = "routed",
+    allow_unrouted = True,           # GND is left to its zone
+    pcb = ":placed",                 # with a GND zone, unfilled
+)
+
+kicad_pcb(
+    name = "routed_pcb",
+    board = ":routed",
+    design_rules = ":jlcpcb_rules",
+    netlist = ":netlist",
+)
+
+kicad_fill_zones(
+    name = "filled",                 # filled.kicad_pcb
+    pcb = ":routed_pcb",
+)
+
+kicad_pcb(
+    name = "pcb",
+    board = ":filled",
+    design_rules = ":jlcpcb_rules",
+    netlist = ":netlist",
+)
+```
+
+Freerouting treats a net with a zone as a plane and leaves its
+connections to it, so they are unrouted until the zone is filled: route
+with `allow_unrouted = True`, and let the DRC of the filled board (which
+fails on unconnected items) check that the pour connects every pad.
+
+The fill keeps the board's clearances, from its project and its design
+rules (`kicad_pcb`'s `design_rules`). Rule areas (keep-outs) are not
+filled, and copper pours keep out of them. Every other zone must come
+out filled, or the build fails; a board with no zone to fill fails too.
+The output group `report` is `<name>.fill.md`: each zone's net, layers,
+name and filled area in mm².
+
+**ATTRIBUTES**
+
+
+| Name  | Description | Type | Mandatory | Default |
+| :------------- | :------------- | :------------- | :------------- | :------------- |
+| <a id="kicad_fill_zones-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
+| <a id="kicad_fill_zones-pcb"></a>pcb |  The board whose zones to fill (`kicad_pcb`).   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
+
+
 <a id="kicad_gerbers"></a>
 
 ## kicad_gerbers

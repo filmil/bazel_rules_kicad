@@ -42,6 +42,7 @@ This rule runs the same filler, in the KiCad toolchain's own Python
 ```starlark
 kicad_autoroute(
     name = "routed",
+    allow_unrouted = True,           # GND is left to its zone
     pcb = ":placed",                 # with a GND zone, unfilled
 )
 
@@ -64,6 +65,11 @@ kicad_pcb(
     netlist = ":netlist",
 )
 ```
+
+Freerouting treats a net with a zone as a plane and leaves its
+connections to it, so they are unrouted until the zone is filled: route
+with `allow_unrouted = True`, and let the DRC of the filled board (which
+fails on unconnected items) check that the pour connects every pad.
 
 The fill keeps the board's clearances, from its project and its design
 rules (`kicad_pcb`'s `design_rules`). Rule areas (keep-outs) are not
