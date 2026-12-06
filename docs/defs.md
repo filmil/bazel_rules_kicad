@@ -357,8 +357,13 @@ The fill keeps the board's clearances, from its project and its design
 rules (`kicad_pcb`'s `design_rules`). Rule areas (keep-outs) are not
 filled, and copper pours keep out of them. Every other zone must come
 out filled, or the build fails; a board with no zone to fill fails too.
-The output group `report` is `<name>.fill.md`: each zone's net, layers,
-name and filled area in mm².
+Zones inside footprints are filled too, as pcbnew's "Fill All Zones"
+fills them. The output group `report` is `<name>.fill.md`: for each zone
+and layer, its net, name and filled area in mm².
+
+`allow_unrouted = True` lets every net stay unrouted, not only a zone's.
+So check the filled board with `kicad_drc_test` before anything is made
+from it, such as Gerbers: it fails on any unconnected item.
 
 **ATTRIBUTES**
 
