@@ -30,6 +30,7 @@ load("//kicad/private:determinism.bzl", _determinism_test = "determinism_test")
 load("//kicad/private:drc.bzl", _kicad_drc_report = "kicad_drc_report", _kicad_drc_test = "kicad_drc_test")
 load("//kicad/private:drill.bzl", _DRILL_MAP_FORMATS = "DRILL_MAP_FORMATS", _kicad_drill = "kicad_drill")
 load("//kicad/private:erc.bzl", _kicad_erc_report = "kicad_erc_report", _kicad_erc_test = "kicad_erc_test")
+load("//kicad/private:fill.bzl", _kicad_fill_zones = "kicad_fill_zones")
 load("//kicad/private:freerouting_toolchain.bzl", _FreeroutingToolchainInfo = "FreeroutingToolchainInfo", _freerouting_toolchain = "freerouting_toolchain")
 load("//kicad/private:gerbers.bzl", _DEFAULT_GERBER_LAYERS = "DEFAULT_GERBER_LAYERS", _kicad_gerbers = "kicad_gerbers")
 load("//kicad/private:golden.bzl", _GoldenInfo = "GoldenInfo", _golden_test = "golden_test", _update_goldens = "update_goldens")
@@ -66,6 +67,7 @@ kicad_drc_test = _kicad_drc_test
 kicad_drill = _kicad_drill
 kicad_erc_report = _kicad_erc_report
 kicad_erc_test = _kicad_erc_test
+kicad_fill_zones = _kicad_fill_zones
 kicad_gerbers = _kicad_gerbers
 kicad_layers = _kicad_layers
 kicad_lib_tables = _kicad_lib_tables

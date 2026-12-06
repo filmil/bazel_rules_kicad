@@ -1,0 +1,102 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# kicad_fill_zones: the autoroute test's board (board.kicad_pcb, copied
+# with a GND zone added on B.Cu, unfilled) is routed by Freerouting with
+# the autoroute test's rules, and its zone filled by KiCad's own filler
+# with rules_fill.kicad_dru, which adds a 0.5 mm zone clearance. The
+# filled board must pass the DRC with those rules, which also fails on
+# unconnected items. The report comes from the placed board, so that no
+# change of the router moves its golden. The fill must be deterministic
+# and use only tools from toolchains.
+load("//kicad:defs.bzl", "determinism_test", "golden_test", "kicad_autoroute", "kicad_drc_test", "kicad_fill_zones", "kicad_pcb", "kicad_render", "swap_test")
+
+kicad_pcb(
+    name = "placed",
+    board = "board.kicad_pcb",
+    design_rules = "//tests/autoroute:rules.kicad_dru",
+    netlist = "circuit.net",
+    deps = ["@kicad_libs//:footprints"],
+)
+
+# Freerouting leaves GND to its zone, a plane in its eyes, so GND stays
+# unrouted until the fill; the DRC of the filled board fails if the pour
+# leaves any pad unconnected.
+kicad_autoroute(
+    name = "routed",
+    allow_unrouted = True,
+    pcb = ":placed",
+)
+
+kicad_pcb(
+    name = "routed_pcb",
+    board = ":routed",
+    design_rules = "rules_fill.kicad_dru",
+    netlist = "circuit.net",
+    deps = ["@kicad_libs//:footprints"],
+)
+
+kicad_fill_zones(
+    name = "filled",
+    pcb = ":routed_pcb",
+)
+
+kicad_pcb(
+    name = "filled_pcb",
+    board = ":filled",
+    design_rules = "rules_fill.kicad_dru",
+    netlist = "circuit.net",
+    deps = ["@kicad_libs//:footprints"],
+)
+
+kicad_drc_test(
+    name = "drc_test",
+    size = "small",
+    pcb = ":filled_pcb",
+)
+
+# The placed board, unrouted, filled: its report depends on the placement
+# and the rules only.
+kicad_pcb(
+    name = "placed_fill_pcb",
+    board = "board.kicad_pcb",
+    design_rules = "rules_fill.kicad_dru",
+    netlist = "circuit.net",
+    deps = ["@kicad_libs//:footprints"],
+)
+
+kicad_fill_zones(
+    name = "placed_filled",
+    pcb = ":placed_fill_pcb",
+)
+
+filegroup(
+    name = "report",
+    srcs = [":placed_filled"],
+    output_group = "report",
+)
+
+# The fill report: the GND zone on B.Cu, and the area it covers.
+golden_test(
+    name = "report_test",
+    size = "small",
+    src = ":report",
+    golden = "expected.fill.md",
+)
+
+determinism_test(
+    name = "determinism_test",
+    size = "small",
+    target = ":filled",
+)
+
+swap_test(
+    name = "swap_test",
+    size = "small",
+    targets = [":filled"],
+)
+
+# The filled board's image, for review.
+kicad_render(
+    name = "render",
+    pcb = ":filled_pcb",
+)

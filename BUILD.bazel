@@ -48,6 +48,7 @@ update_goldens(
         "//tests/bom:default_test",
         "//tests/bom:no_dnp_test",
         "//tests/bom:ungrouped_test",
+        "//tests/fill_zones:report_test",
         "//tests/golden:hello_test",
         "//tests/pos:default_test",
         "//tests/pos:drill_origin_test",

@@ -1,0 +1,22 @@
+(version 1)
+# The autoroute test's rules, with one more: copper zones keep 0.5 mm from
+# other copper, more than the zone's own 0.3 mm. The fill must keep it,
+# so that the filled board's DRC passes: the rules reach the filler. The
+# routing uses ../autoroute's rules, without it. The line below is a
+# comment, so it does not count.
+# (rule "ignored" (constraint clearance (min 5mm)))
+(rule "Trace Spacing"
+	(condition "A.Type == 'Track' && B.Type == 'Track'")
+	(constraint clearance (min 0.2mm)))
+(rule "Trace to Board Edge"
+	(condition "A.Type == 'Track'")
+	(constraint edge_clearance (min 0.3mm)))
+(rule "Trace Width"
+	(condition "A.Type == 'Track'")
+	(constraint track_width (min 0.25mm)))
+(rule "Via Hole to Trace"
+	(condition "A.Type == 'Via' && B.Type == 'Track'")
+	(constraint hole_clearance (min 0.25mm)))
+(rule "Zone Clearance"
+	(condition "A.Type == 'Zone'")
+	(constraint clearance (min 0.5mm)))

@@ -152,6 +152,47 @@ and the build fails if it leaves a connection unrouted. Whether the
 routes are good is the DRC's to say. The module registers Freerouting
 2.5.0 on rules_java's JDK 25, both fetched only when a build routes.
 
+### Copper pours
+
+A zone, such as a GND pour, is only an outline until KiCad fills it, and
+kicad-cli has no command that does. `kicad_fill_zones` runs KiCad's own
+zone filler, in the KiCad toolchain's Python, with the board's design
+rules, after routing:
+
+```starlark
+kicad_autoroute(
+    name = "routed",
+    allow_unrouted = True,  # a zone's net is left to the zone
+    pcb = ":placed",        # with a GND zone, unfilled
+)
+
+kicad_pcb(
+    name = "routed_pcb",
+    board = ":routed",
+    design_rules = "fab.kicad_dru",  # the fill keeps these clearances
+    schematic = ":sch",
+)
+
+kicad_fill_zones(
+    name = "filled",       # filled.kicad_pcb
+    pcb = ":routed_pcb",
+)
+
+kicad_pcb(
+    name = "pcb",
+    board = ":filled",
+    design_rules = "fab.kicad_dru",
+    schematic = ":sch",
+)
+```
+
+Freerouting leaves a zone's net to the zone, so route with
+`kicad_autoroute(allow_unrouted = True)`. That lets every net stay
+unrouted, so run `kicad_drc_test` on the filled board before making
+anything from it: it fails on any unconnected item. Keep-outs stay empty, and the
+build fails if a zone comes out empty.
+Its output group `report` lists each zone's net, layers and filled area.
+
 ### 3D models
 
 `kicad_step(models = [...])` puts the parts on the board's STEP model,
