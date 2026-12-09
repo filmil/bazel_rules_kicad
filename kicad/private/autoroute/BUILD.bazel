@@ -26,3 +26,16 @@ build_test(
     size = "small",
     targets = [":dsn_selftest"],
 )
+
+# ses.py's placement check: units, rounding, rotation, side, and parts
+# moved, missing or extra. It builds only if every case passes.
+autoroute_selftest(
+    name = "ses_selftest",
+    script = "ses.py",
+)
+
+build_test(
+    name = "ses_selftest_test",
+    size = "small",
+    targets = [":ses_selftest"],
+)

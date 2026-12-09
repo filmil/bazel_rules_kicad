@@ -141,6 +141,23 @@ jobs:
           fi
           grep -F 'ses: Freerouting left 3 connection(s) unrouted' "${HOME}/route.log"
 
+      - name: A committed session for another placement fails the build
+        run: |
+          set -o nounset -o pipefail
+          if bazel build //tests/autoroute:stale > "${HOME}/stale.log" 2>&1; then
+            echo "the stale session imported"; exit 1
+          fi
+          grep -F 'was routed for another placement' "${HOME}/stale.log"
+          grep -F 'bazel build //tests/autoroute:stale --output_groups=reroute' "${HOME}/stale.log"
+
+      # The reroute group routes the board afresh, without the import that
+      # fails above, and the new session fits the board.
+      - name: A stale target routes again with --output_groups=reroute
+        run: |
+          set -o nounset -o pipefail
+          bazel build //tests/autoroute:stale --output_groups=reroute
+          grep -F '(place R2 ' bazel-bin/tests/autoroute/stale.fresh.ses
+
       # kicad_autoroute's Freerouting action runs without network.
       - name: Freerouting runs without network
         run: |

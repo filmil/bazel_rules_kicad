@@ -11,7 +11,15 @@ def _kicad_autoroute_impl(ctx):
     pcb = ctx.attr.pcb[KicadPcbInfo]
     base = ctx.label.name[:-len(".kicad_pcb")] if ctx.label.name.endswith(".kicad_pcb") else ctx.label.name
     dsn = ctx.actions.declare_file(base + ".dsn")
-    ses = ctx.actions.declare_file(base + ".ses")
+
+    own = (ctx.label.package + "/" if ctx.label.package else "") + base + ".fresh.ses"
+    if ctx.file.ses and ctx.file.ses.short_path == own:
+        fail("%s: ses is %s, this target's own reroute output; rename it, for example to %s.ses" % (ctx.label, own, base))
+
+    # With a committed session, Freerouting's own goes to the output group
+    # reroute only, and Bazel runs Freerouting only when it is asked for.
+    fresh = ctx.actions.declare_file(base + (".fresh.ses" if ctx.file.ses else ".ses"))
+    ses = ctx.file.ses or fresh
     out = ctx.actions.declare_file(base + ".kicad_pcb")
     report = ctx.actions.declare_file(base + ".routing.md")
 
@@ -53,7 +61,7 @@ def _kicad_autoroute_impl(ctx):
         "-de",
         dsn.path,
         "-do",
-        ses.path,
+        fresh.path,
         "-mt",
         "1",
     ]
@@ -65,7 +73,7 @@ def _kicad_autoroute_impl(ctx):
         "java",
         arguments = fargs,
         inputs = [dsn],
-        outputs = [ses],
+        outputs = [fresh],
         mnemonic = "Freerouting",
         progress_message = "Routing %{label} with Freerouting",
         block_network = True,
@@ -75,19 +83,25 @@ def _kicad_autoroute_impl(ctx):
     sargs = ["-I", "-B", ctx.file._ses.path, "--board", pcb.board.path, "--ses", ses.path, "--out", out.path, "--report", report.path]
     if ctx.attr.allow_unrouted:
         sargs.append("--allow_unrouted")
+    sinputs = [ctx.file._ses, ses]
+    if ctx.file.ses:
+        # The label as a user types it: //pkg:name in the main repository.
+        label = str(ctx.label) if ctx.label.repo_name else "//%s:%s" % (ctx.label.package, ctx.label.name)
+        sargs += ["--dsn", dsn.path, "--label", label]
+        sinputs.append(dsn)
     run_tool(
         ctx,
         _KICAD,
         "kicad_python",
         arguments = sargs,
-        inputs = depset([ctx.file._ses, ses], transitive = [pcb.files]),
+        inputs = depset(sinputs, transitive = [pcb.files]),
         outputs = [out, report],
         mnemonic = "KicadSes",
         progress_message = "Importing the routes of %{label}",
     )
     return [
         DefaultInfo(files = depset([out])),
-        OutputGroupInfo(dsn = depset([dsn]), ses = depset([ses]), report = depset([report])),
+        OutputGroupInfo(dsn = depset([dsn]), ses = depset([ses]), reroute = depset([fresh]), report = depset([report])),
     ]
 
 kicad_autoroute = rule(
@@ -140,10 +154,46 @@ tracks and vias. Three actions make it:
 Freerouting's result is not checked against the design rules: give the
 routed board to `kicad_drc_test`, and to `kicad_render` for its images.
 
+## A committed route
+
+Freerouting is not always reproducible: it has routed a board two ways
+from byte-identical inputs, for a reason not yet known. For a board that
+must come out the same on every build, route it once and commit the
+session:
+
+```starlark
+kicad_autoroute(
+    name = "routed",
+    pcb = ":placed",
+    ses = "routed.ses",             # Freerouting's session, committed
+)
+```
+
+With `ses`, the build imports that session and does not run Freerouting.
+The import first checks that the session was routed for the board's
+current placement, every component with the same footprint at the same
+place, side and rotation, and fails if not, naming the parts that moved.
+To route again, after the placement changes or to take a new route:
+
+```sh
+bazel build //pkg:routed --output_groups=reroute
+install -m 644 bazel-bin/pkg/routed.fresh.ses pkg/routed.ses
+```
+
+(Bazel's outputs are read-only; `install -m 644` writes a normal file.)
+
+The first session comes the same way from a target without `ses`
+(`bazel build //pkg:routed --output_groups=ses`, file `routed.ses`). The
+check covers placement only: a changed netlist or design rule leaves
+the session in place, and `kicad_drc_test` and the unrouted count are
+what find a route that no longer fits.
+
 The output group `report` holds `<name>.routing.md`, the routing for a
 person to read: per net, the track length on each copper layer, the
 tracks and the vias, and how many connections are left unrouted. The
-output groups `dsn` and `ses` hold the DSN and Freerouting's session.
+output groups `dsn` and `ses` hold the DSN and the session imported, and
+`reroute` Freerouting's session of this build: with `ses`, a new
+`<name>.fresh.ses`, routed only when that group is built.
 """,
     attrs = {
         "pcb": attr.label(
@@ -159,6 +209,11 @@ output groups `dsn` and `ses` hold the DSN and Freerouting's session.
         "allow_unrouted": attr.bool(
             doc = "Write the board even when connections are left unrouted.",
             default = False,
+        ),
+        "ses": attr.label(
+            doc = "A committed Freerouting session (`.ses`) to import instead of routing. " +
+                  "It must have been routed for the board's current placement. See \"A committed route\".",
+            allow_single_file = [".ses"],
         ),
         "_dsn": attr.label(
             default = "//kicad/private/autoroute:dsn.py",
@@ -178,19 +233,19 @@ def _autoroute_selftest_impl(ctx):
         ctx,
         _KICAD,
         "kicad_python",
-        arguments = ["-I", "-B", ctx.file._dsn.path, "--selftest"],
-        inputs = [ctx.file._dsn],
+        arguments = ["-I", "-B", ctx.file.script.path, "--selftest"],
+        inputs = [ctx.file.script],
         stdout = out,
-        mnemonic = "KicadDsnSelftest",
-        progress_message = "Checking the design rules reader of kicad_autoroute",
+        mnemonic = "KicadAutorouteSelftest",
+        progress_message = "Running the self-test of %s" % ctx.file.script.basename,
     )
     return [DefaultInfo(files = depset([out]))]
 
 autoroute_selftest = rule(
     implementation = _autoroute_selftest_impl,
-    doc = "Runs dsn.py's self-test of its design rules reader; it builds only if the test passes.",
+    doc = "Runs the self-test of dsn.py (its design rules reader) or ses.py (its placement check); it builds only if the test passes.",
     attrs = {
-        "_dsn": attr.label(
+        "script": attr.label(
             default = "//kicad/private/autoroute:dsn.py",
             allow_single_file = True,
         ),
