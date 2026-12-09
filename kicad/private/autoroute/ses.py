@@ -262,6 +262,50 @@ def selftest():
         sys.exit("ses: %d self-test case(s) failed" % failed)
 
 
+def quote_nets(text):
+    """The session with each bare net name, as in (net IN|SIDE, quoted."""
+    return re.sub(r'\(net ([^\s"()]+)', lambda m: '(net "%s"' % m.group(1), text)
+
+
+def report(board, name, left):
+    """The routed board, per net, as a Markdown table."""
+    nets = {}
+    layers = set()
+    for t in board.GetTracks():
+        net = t.GetNetname() or "(no net)"
+        n = nets.setdefault(net, {"len": {}, "tracks": 0, "vias": 0})
+        if t.GetClass() == "PCB_VIA":
+            n["vias"] += 1
+            continue
+        layer = board.GetLayerName(t.GetLayer())
+        layers.add(layer)
+        n["len"][layer] = n["len"].get(layer, 0.0) + pcbnew.ToMM(t.GetLength())
+        n["tracks"] += 1
+    layers = sorted(layers, key=lambda l: (l != "F.Cu", l != "B.Cu", l))
+    out = ["# Routing of %s" % name, ""]
+    out.append("Routed by Freerouting; %d connection(s) left unrouted." % left)
+    out.append("")
+    head = ["Net"] + ["%s (mm)" % l for l in layers] + ["Total (mm)", "Tracks", "Vias"]
+    out.append("| " + " | ".join(head) + " |")
+    out.append("|" + "|".join(["---"] + ["---:"] * (len(head) - 1)) + "|")
+    total = {"len": {}, "tracks": 0, "vias": 0}
+    for net in sorted(nets):
+        n = nets[net]
+        row = [net.replace("|", "\\|")]
+        for l in layers:
+            v = n["len"].get(l, 0.0)
+            total["len"][l] = total["len"].get(l, 0.0) + v
+            row.append("%.2f" % v)
+        row += ["%.2f" % sum(n["len"].values()), str(n["tracks"]), str(n["vias"])]
+        total["tracks"] += n["tracks"]
+        total["vias"] += n["vias"]
+        out.append("| " + " | ".join(row) + " |")
+    row = ["**All**"] + ["%.2f" % total["len"].get(l, 0.0) for l in layers]
+    row += ["%.2f" % sum(total["len"].values()), str(total["tracks"]), str(total["vias"])]
+    out.append("| " + " | ".join(row) + " |")
+    return "\n".join(out) + "\n"
+
+
 def main(argv):
     p = argparse.ArgumentParser(prog="ses")
     p.add_argument("--selftest", action="store_true")
