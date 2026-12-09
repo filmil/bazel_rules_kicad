@@ -150,7 +150,8 @@ Freerouting keeps the largest copper clearance of the design rules, runs
 on one thread with its telemetry and analytics off and without network,
 and the build fails if it leaves a connection unrouted. Whether the
 routes are good is the DRC's to say. The module registers Freerouting
-2.5.0 on rules_java's JDK 25, both fetched only when a build routes.
+2.5.0 on rules_java's JDK 25, both fetched only when a build uses
+`kicad_autoroute`, with or without `ses`.
 
 Freerouting does not always route a board the same way: it has given two
 routes from byte-identical inputs, for a reason not yet known. For a

@@ -12,6 +12,10 @@ def _kicad_autoroute_impl(ctx):
     base = ctx.label.name[:-len(".kicad_pcb")] if ctx.label.name.endswith(".kicad_pcb") else ctx.label.name
     dsn = ctx.actions.declare_file(base + ".dsn")
 
+    own = (ctx.label.package + "/" if ctx.label.package else "") + base + ".fresh.ses"
+    if ctx.file.ses and ctx.file.ses.short_path == own:
+        fail("%s: ses is %s, this target's own reroute output; rename it, for example to %s.ses" % (ctx.label, own, base))
+
     # With a committed session, Freerouting's own goes to the output group
     # reroute only, and Bazel runs Freerouting only when it is asked for.
     fresh = ctx.actions.declare_file(base + (".fresh.ses" if ctx.file.ses else ".ses"))
@@ -81,7 +85,9 @@ def _kicad_autoroute_impl(ctx):
         sargs.append("--allow_unrouted")
     sinputs = [ctx.file._ses, ses]
     if ctx.file.ses:
-        sargs += ["--dsn", dsn.path, "--label", str(ctx.label)]
+        # The label as a user types it: //pkg:name in the main repository.
+        label = str(ctx.label) if ctx.label.repo_name else "//%s:%s" % (ctx.label.package, ctx.label.name)
+        sargs += ["--dsn", dsn.path, "--label", label]
         sinputs.append(dsn)
     run_tool(
         ctx,
@@ -165,14 +171,16 @@ kicad_autoroute(
 
 With `ses`, the build imports that session and does not run Freerouting.
 The import first checks that the session was routed for the board's
-current placement, every component at the same place, side and rotation,
-and fails if not, naming the parts that moved. To route again, after
-the placement changes or to take a new route:
+current placement, every component with the same footprint at the same
+place, side and rotation, and fails if not, naming the parts that moved.
+To route again, after the placement changes or to take a new route:
 
 ```sh
 bazel build //pkg:routed --output_groups=reroute
-cp bazel-bin/pkg/routed.fresh.ses pkg/routed.ses
+install -m 644 bazel-bin/pkg/routed.fresh.ses pkg/routed.ses
 ```
+
+(Bazel's outputs are read-only; `install -m 644` writes a normal file.)
 
 The first session comes the same way from a target without `ses`
 (`bazel build //pkg:routed --output_groups=ses`, file `routed.ses`). The

@@ -80,7 +80,7 @@ def _autoroute_ses_action_impl(ctx):
     asserts.true(env, committed.endswith("tests/autoroute/routed.ses"), "the committed session is imported: %s" % committed)
     asserts.false(env, fresh[0] in imp.inputs.to_list(), "the import does not wait for Freerouting")
     asserts.true(env, "--dsn" in args, "the placement is checked against the DSN")
-    asserts.true(env, args[args.index("--label") + 1].endswith("//tests/autoroute:committed"), "the message names the target")
+    asserts.equals(env, "//tests/autoroute:committed", args[args.index("--label") + 1], "the message names the target as a user types it")
     files = [f.basename for f in analysistest.target_under_test(env)[DefaultInfo].files.to_list()]
     asserts.equals(env, ["committed.kicad_pcb"], files)
     groups = analysistest.target_under_test(env)[OutputGroupInfo]

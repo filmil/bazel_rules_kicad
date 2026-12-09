@@ -143,14 +143,16 @@ kicad_autoroute(
 
 With `ses`, the build imports that session and does not run Freerouting.
 The import first checks that the session was routed for the board's
-current placement, every component at the same place, side and rotation,
-and fails if not, naming the parts that moved. To route again, after
-the placement changes or to take a new route:
+current placement, every component with the same footprint at the same
+place, side and rotation, and fails if not, naming the parts that moved.
+To route again, after the placement changes or to take a new route:
 
 ```sh
 bazel build //pkg:routed --output_groups=reroute
-cp bazel-bin/pkg/routed.fresh.ses pkg/routed.ses
+install -m 644 bazel-bin/pkg/routed.fresh.ses pkg/routed.ses
 ```
+
+(Bazel's outputs are read-only; `install -m 644` writes a normal file.)
 
 The first session comes the same way from a target without `ses`
 (`bazel build //pkg:routed --output_groups=ses`, file `routed.ses`). The
