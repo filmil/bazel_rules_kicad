@@ -40,6 +40,7 @@ update_goldens(
         "//kicad/private/kicadsmoke:version_test",
         "//kicad/private/normalize:epoch_flag_test",
         "//kicad/private/swapdemo:real_tool_test",
+        "//tests/autoroute:committed_report_test",
         "//tests/autoroute:dsn_test",
         "//tests/autoroute:report_test",
         "//tests/autoroute:ring_report_test",

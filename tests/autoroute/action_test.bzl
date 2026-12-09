@@ -68,3 +68,24 @@ def _autoroute_no_rules_action_impl(ctx):
     return analysistest.end(env)
 
 autoroute_no_rules_action_test = analysistest.make(_autoroute_no_rules_action_impl)
+
+def _autoroute_ses_action_impl(ctx):
+    env = analysistest.begin(ctx)
+    by = _actions(env)
+    fresh = by["Freerouting"][0].outputs.to_list()
+    asserts.equals(env, ["committed.fresh.ses"], [f.basename for f in fresh], "Freerouting's own session")
+    imp = by["KicadSes"][0]
+    args = _tool_args(imp)
+    committed = args[args.index("--ses") + 1]
+    asserts.true(env, committed.endswith("tests/autoroute/routed.ses"), "the committed session is imported: %s" % committed)
+    asserts.false(env, fresh[0] in imp.inputs.to_list(), "the import does not wait for Freerouting")
+    asserts.true(env, "--dsn" in args, "the placement is checked against the DSN")
+    asserts.true(env, args[args.index("--label") + 1].endswith("//tests/autoroute:committed"), "the message names the target")
+    files = [f.basename for f in analysistest.target_under_test(env)[DefaultInfo].files.to_list()]
+    asserts.equals(env, ["committed.kicad_pcb"], files)
+    groups = analysistest.target_under_test(env)[OutputGroupInfo]
+    asserts.equals(env, ["routed.ses"], [f.basename for f in groups.ses.to_list()], "ses: the session imported")
+    asserts.equals(env, ["committed.fresh.ses"], [f.basename for f in groups.reroute.to_list()], "reroute: Freerouting's")
+    return analysistest.end(env)
+
+autoroute_ses_action_test = analysistest.make(_autoroute_ses_action_impl)
