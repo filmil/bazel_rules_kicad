@@ -317,16 +317,18 @@ versions, sources and licenses:
 * KiCad's symbol and footprint libraries 9.0.9
   (https://gitlab.com/kicad/libraries/kicad-symbols,
   https://gitlab.com/kicad/libraries/kicad-footprints), as `@kicad_libs`:
-  CC-BY-SA 4.0 with the KiCad libraries exception. Each archive carries
-  the upstream `LICENSE.md`. This repository's release
+  CC-BY-SA 4.0 with the KiCad libraries exception
+  (`third_party/kicad_libs/LICENSE.md`, the upstream `LICENSE.md` that
+  each archive carries). This repository's release
   `prebuilt-kicad-libs-9.0.9` mirrors GitLab's archives.
 * DejaVu fonts 2.37 (https://github.com/dejavu-fonts/dejavu-fonts), for
   KiCad's outline text: the Bitstream Vera fonts license, with the
   DejaVu changes in the public domain (the archive's `LICENSE`).
 * KiCad's 3D models (kicad-packages3D 9.0.9,
   https://gitlab.com/kicad/libraries/kicad-packages3D): CC-BY-SA 4.0 with
-  the KiCad libraries exception. Each library's archive carries the
-  upstream `LICENSE.md`, and so does the directory it is served from.
+  the KiCad libraries exception (`third_party/kicad_models/LICENSE.md`,
+  the upstream `LICENSE.md` that each library's archive carries, and so
+  does the directory it is served from).
   Fetched only when a build names a library in `models` of
   `kicad_step` or `kicad_render`.
 * rain 2.2.1 (https://github.com/cenkalti/rain), the BitTorrent client

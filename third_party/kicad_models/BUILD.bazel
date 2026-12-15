@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# KiCad's 3D models (kicad-packages3D 9.0.9,
+# https://gitlab.com/kicad/libraries/kicad-packages3D): CC-BY-SA 4.0 with
+# the KiCad libraries' exception (LICENSE.md, copied from the directory the
+# archives are served from, https://bt.hdlfactory.com/kicad/packages3D/9.0.9/;
+# each library's archive carries the same file). A user's module fetches
+# them with the models extension (kicad/models.bzl) as @kicad_models. This
+# module does not use_repo it, so there is no alias here
+# (https://github.com/filmil/bazel_rules_kicad/issues/102).
+package(default_visibility = ["//visibility:public"])
+
+licenses(["restricted"])
+
+exports_files(["LICENSE.md"])
