@@ -10,8 +10,6 @@
 # (https://github.com/filmil/bazel_rules_kicad/issues/102).
 package(default_visibility = ["//visibility:public"])
 
-licenses(["restricted"])
-
 exports_files(["LICENSE.md"])
 
 # Both libraries.
