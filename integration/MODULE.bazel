@@ -31,10 +31,10 @@ use_repo(models, "kicad_models")
 
 # The KiCadRoutingTools trial (krt/, issue
 # https://github.com/filmil/bazel_rules_kicad/issues/104), pinned as the
-# operator approved: the v0.24.2 release's KiCad plugin zip (its sources,
+# operator approved: the v0.25.2 release's KiCad plugin zip (its sources,
 # MIT, and its prebuilt router module, the release's
 # grid_router-linux-x86_64.so, sha256
-# 0d3e028c392081a0266f3f7e5f967ba89c9aafc92559e355e541d5c3b2ea52f2), and
+# 61bcba22a86e1097de4a0ab1b33679a4eef2911efb2fd242b66461e41908d656), and
 # numpy 2.5.5, scipy 1.18.1 and shapely 2.2.0 on rules_python's CPython
 # 3.14.10 (python-build-standalone 20261026), pinned to the patch release so
 # a rules_python update cannot change it. It is this module's default
@@ -72,9 +72,9 @@ http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "ht
 http_archive(
     name = "kicad_routing_tools",
     build_file = "//krt:kicad_routing_tools.BUILD",
-    sha256 = "24f7a0fc766e2b45f57e6172e9a9c6c620e6bb2d471ffeb7cc3c6e51b237da85",
+    sha256 = "32367e0b7baef645cf4d74fe98352f398f109eec9daef3e7c84c06656aedbc5e",
     strip_prefix = "plugins",
-    urls = ["https://github.com/drandyhaas/KiCadRoutingTools/releases/download/v0.24.2/KiCadRoutingTools-0.24.2.zip"],
+    urls = ["https://github.com/drandyhaas/KiCadRoutingTools/releases/download/v0.25.2/KiCadRoutingTools-0.25.2.zip"],
 )
 
 # kicad-druid 1.2.0 (MIT), pinned as hdlf_rules_fab pins it, for the JLCPCB

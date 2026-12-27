@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 #
-# KiCadRoutingTools v0.24.2 (https://github.com/drandyhaas/KiCadRoutingTools),
+# KiCadRoutingTools v0.25.2 (https://github.com/drandyhaas/KiCadRoutingTools),
 # MIT (LICENSE, copied from the release's zip), for the router trial of
 # issue https://github.com/filmil/bazel_rules_kicad/issues/104. The release's
 # KiCad plugin zip, pinned by sha256 in MODULE.bazel, holds the Python

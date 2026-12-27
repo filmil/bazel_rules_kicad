@@ -353,13 +353,13 @@ The integration module's KiCadRoutingTools trial (`integration/krt`,
 issue #104) also downloads, in that module only, so a user of
 hdlf_rules_kicad fetches none of it:
 
-* KiCadRoutingTools 0.24.2 (https://github.com/drandyhaas/KiCadRoutingTools):
+* KiCadRoutingTools 0.25.2 (https://github.com/drandyhaas/KiCadRoutingTools):
   MIT (`integration/third_party/kicad_routing_tools/LICENSE`, copied from
-  it). The release's KiCad plugin zip, `KiCadRoutingTools-0.24.2.zip`,
-  sha256 `24f7a0fc766e2b45f57e6172e9a9c6c620e6bb2d471ffeb7cc3c6e51b237da85`,
+  it). The release's KiCad plugin zip, `KiCadRoutingTools-0.25.2.zip`,
+  sha256 `32367e0b7baef645cf4d74fe98352f398f109eec9daef3e7c84c06656aedbc5e`,
   from the GitHub release: its Python sources, and its prebuilt router
   module `grid_router-linux-x86_64.so` (sha256
-  `0d3e028c392081a0266f3f7e5f967ba89c9aafc92559e355e541d5c3b2ea52f2`, the
+  `61bcba22a86e1097de4a0ab1b33679a4eef2911efb2fd242b66461e41908d656`, the
   release's own binary). The module statically links the Rust crates of
   its `rust_router/Cargo.lock`, among them pyo3 (MIT OR Apache-2.0), numpy
   for Rust (BSD-2-Clause), ndarray, rustc-hash and the num crates (MIT OR
