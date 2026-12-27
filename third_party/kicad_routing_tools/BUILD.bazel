@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# KiCadRoutingTools v0.25.2 (https://github.com/drandyhaas/KiCadRoutingTools),
+# MIT (LICENSE, copied from the release's zip): the autorouter of
+# kicad_autoroute(router = "krt"), issue
+# https://github.com/filmil/bazel_rules_kicad/issues/104. The kicad module
+# extension fetches the release's KiCad plugin zip, pinned by sha256
+# (kicad/private/extensions.bzl), as @kicad_routing_tools: its Python
+# sources and its prebuilt router module (grid_router-linux-x86_64.so, the
+# release's own binary). Bazel fetches it only for a target that routes
+# with KiCadRoutingTools. Targets use this package, never
+# @kicad_routing_tools directly.
+#
+# requirements_lock.txt pins the wheels route.py needs, for rules_python's
+# pip extension (MODULE.bazel, hub hdlf_kicad_krt_pip).
+package(default_visibility = ["//visibility:public"])
+
+exports_files([
+    "LICENSE",
+    "requirements_lock.txt",
+])
+
+alias(
+    name = "files",
+    actual = "@kicad_routing_tools//:files",
+)
+
+alias(
+    name = "route_py",
+    actual = "@kicad_routing_tools//:py_router/route.py",
+)

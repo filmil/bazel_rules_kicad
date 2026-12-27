@@ -161,6 +161,16 @@ the source tree instead of routing. The build fails if a part has moved
 since that session was routed, and says how to route again
 (`--output_groups=reroute`).
 
+`kicad_autoroute(router = "krt")` routes with KiCadRoutingTools instead
+(https://github.com/drandyhaas/KiCadRoutingTools, issue #104). It works
+on the `.kicad_pcb` itself, honours the design rules, conditional ones
+included, and gives the same board on every build, so it needs no
+committed route. It runs on rules_python's Python 3.14 with pinned numpy,
+scipy and shapely, all fetched only for a target that sets
+`router = "krt"`. On hdlf_example_sensor's board it routed DRC-clean with
+13 % less track and 7 more vias than Freerouting. Under Bazel 8 it needs
+a registered C++ toolchain, as rules_python's rules do there.
+
 ### Copper pours
 
 A zone, such as a GND pour, is only an outline until KiCad fills it, and
@@ -348,15 +358,11 @@ versions, sources and licenses:
   routes a board.
 * The Go SDK (go1.26.7 with rules_go 0.64.2, https://go.dev): BSD-3-Clause.
   rules_go downloads it to build this module's helpers from source.
-
-The integration module's KiCadRoutingTools trial (`integration/krt`,
-issue #104) also downloads, in that module only, so a user of
-hdlf_rules_kicad fetches none of it:
-
 * KiCadRoutingTools 0.25.2 (https://github.com/drandyhaas/KiCadRoutingTools):
-  MIT (`integration/third_party/kicad_routing_tools/LICENSE`, copied from
-  it). The release's KiCad plugin zip, `KiCadRoutingTools-0.25.2.zip`,
-  sha256 `32367e0b7baef645cf4d74fe98352f398f109eec9daef3e7c84c06656aedbc5e`,
+  MIT (`third_party/kicad_routing_tools/LICENSE`, copied from it), the
+  autorouter of `kicad_autoroute(router = "krt")`. The release's KiCad
+  plugin zip, `KiCadRoutingTools-0.25.2.zip`, sha256
+  `32367e0b7baef645cf4d74fe98352f398f109eec9daef3e7c84c06656aedbc5e`,
   from the GitHub release: its Python sources, and its prebuilt router
   module `grid_router-linux-x86_64.so` (sha256
   `61bcba22a86e1097de4a0ab1b33679a4eef2911efb2fd242b66461e41908d656`, the
@@ -364,20 +370,29 @@ hdlf_rules_kicad fetches none of it:
   its `rust_router/Cargo.lock`, among them pyo3 (MIT OR Apache-2.0), numpy
   for Rust (BSD-2-Clause), ndarray, rustc-hash and the num crates (MIT OR
   Apache-2.0), and mimalloc with libmimalloc-sys (MIT), which compiles
-  Microsoft's mimalloc C library (MIT) into it.
+  Microsoft's mimalloc C library (MIT) into it. Fetched only when a build
+  routes with `router = "krt"`, as are the next two.
 * CPython 3.14.10 (python-build-standalone 20261026,
   `cpython-3.14.10+20261026-x86_64-unknown-linux-gnu-install_only.tar.gz`,
   sha256 `1b38024924eb7f4cf0cab45d7b871d1f1991354190fccd2625ac7529a43786e2`),
-  rules_python 2.4.6's interpreter for `python_version = "3.14"`: the PSF
-  License; rules_python pins and fetches it from GitHub.
+  rules_python 2.4.6's interpreter for `python_version = "3.14.10"`, which
+  KiCadRoutingTools runs on: the PSF License; rules_python pins and
+  fetches it from GitHub.
 * numpy 2.5.5, scipy 1.18.1 and shapely 2.2.0, each its CPython 3.14
   manylinux x86_64 wheel from PyPI, pinned by sha256 in
-  `integration/krt/requirements_lock.txt`. numpy: BSD-3-Clause AND 0BSD AND
-  MIT AND Zlib AND CC0-1.0; numpy's and scipy's wheels bundle OpenBLAS
-  (BSD-3-Clause) and the gfortran runtime (GPL-3.0 with the GCC Runtime
-  Library Exception). scipy: BSD-3-Clause. shapely: BSD-3-Clause; its wheel
-  bundles GEOS (LGPL-2.1), used as a shared library inside the unmodified
-  wheel.
+  `third_party/kicad_routing_tools/requirements_lock.txt`. numpy:
+  BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0; numpy's and scipy's
+  wheels bundle OpenBLAS (BSD-3-Clause) and the gfortran runtime (GPL-3.0
+  with the GCC Runtime Library Exception). scipy: BSD-3-Clause. shapely:
+  BSD-3-Clause; its wheel bundles GEOS (LGPL-2.1), used as a shared
+  library inside the unmodified wheel.
+
+The integration module's router comparison (`integration/krt` and
+`integration/e2e/route_krt_sensor`, issue #104) runs the same
+KiCadRoutingTools, Python and wheels, pinned again there (its
+`integration/third_party/kicad_routing_tools`), and also downloads, in that
+module only:
+
 * kicad-druid 1.2.0 (https://github.com/Cimos/kicad-druid): MIT
   (`integration/third_party/kicad_druid/LICENSE`). Its archive, pinned by
   sha256 as hdlf_rules_fab pins it (bazel_rules_fab's mirror first, then
@@ -385,5 +400,5 @@ hdlf_rules_kicad fetches none of it:
   (`integration/e2e/route_krt_sensor`).
 * zig 0.15.2 through hermetic_cc_toolchain 4.3.0, as in the root module
   (BCR, MIT; zig itself MIT): under Bazel 8, rules_python asks for a C++
-  toolchain though the trial compiles nothing, and zig's self-contained
-  toolchain answers.
+  toolchain though the comparison compiles nothing, and zig's
+  self-contained toolchain answers.

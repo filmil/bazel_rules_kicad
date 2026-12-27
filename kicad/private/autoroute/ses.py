@@ -267,7 +267,7 @@ def quote_nets(text):
     return re.sub(r'\(net ([^\s"()]+)', lambda m: '(net "%s"' % m.group(1), text)
 
 
-def report(board, name, left):
+def report(board, name, left, router="Freerouting"):
     """The routed board, per net, as a Markdown table."""
     nets = {}
     layers = set()
@@ -283,7 +283,7 @@ def report(board, name, left):
         n["tracks"] += 1
     layers = sorted(layers, key=lambda l: (l != "F.Cu", l != "B.Cu", l))
     out = ["# Routing of %s" % name, ""]
-    out.append("Routed by Freerouting; %d connection(s) left unrouted." % left)
+    out.append("Routed by %s; %d connection(s) left unrouted." % (router, left))
     out.append("")
     head = ["Net"] + ["%s (mm)" % l for l in layers] + ["Total (mm)", "Tracks", "Vias"]
     out.append("| " + " | ".join(head) + " |")

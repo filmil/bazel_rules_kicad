@@ -37,6 +37,14 @@ toolchain_type(
     visibility = ["//visibility:public"],
 )
 
+# The toolchain type of KiCadRoutingTools, the autorouter of
+# kicad_autoroute(router = "krt"): its release's files and krt_route
+# (KrtToolchainInfo; issue #104).
+toolchain_type(
+    name = "krt_toolchain_type",
+    visibility = ["//visibility:public"],
+)
+
 # The toolchain type of KiCad: kicad-cli and its data (KicadToolchainInfo).
 toolchain_type(
     name = "toolchain_type",

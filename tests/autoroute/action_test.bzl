@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Analysis tests: kicad_autoroute's three actions and their options."""
+"""Analysis tests: kicad_autoroute's actions and their options, with Freerouting
+and with KiCadRoutingTools (router = "krt")."""
 
 load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts")
 
@@ -89,3 +90,35 @@ def _autoroute_ses_action_impl(ctx):
     return analysistest.end(env)
 
 autoroute_ses_action_test = analysistest.make(_autoroute_ses_action_impl)
+
+def _autoroute_krt_action_impl(ctx):
+    env = analysistest.begin(ctx)
+    by = {}
+    for a in analysistest.target_actions(env):
+        by.setdefault(a.mnemonic, []).append(a)
+    for m in ["KrtRoute", "KrtFinish"]:
+        asserts.equals(env, 1, len(by.get(m, [])), "%s actions" % m)
+    for m in ["KicadDsn", "Freerouting", "KicadSes"]:
+        asserts.equals(env, 0, len(by.get(m, [])), "no %s action with router = krt" % m)
+    if "KrtRoute" in by:
+        route = by["KrtRoute"][0]
+        args = _tool_args(route)
+        asserts.equals(env, "--krt_root", args[0], "krt_route gets the release's root")
+        asserts.true(env, "--escalation" in args and args[args.index("--escalation") + 1] == "board", "krt_args reach route.py")
+        argv = route.argv
+        envs = [argv[i + 1] for i in range(len(argv) - 1) if argv[i] == "--env"]
+        asserts.true(env, "PYTHONHASHSEED=0" in envs, "a fixed hash seed: %s" % envs)
+        asserts.true(env, "OPENBLAS_NUM_THREADS=1" in envs, "one BLAS thread: %s" % envs)
+        absenvs = [argv[i + 1].split("=")[0] for i in range(len(argv) - 1) if argv[i] == "--env-abs"]
+        for name in ["KICAD_CLI", "KICAD_PYTHON"]:
+            asserts.true(env, name in absenvs, "%s points at the toolchain: %s" % (name, absenvs))
+    if "KrtFinish" in by:
+        fin = _tool_args(by["KrtFinish"][0])
+        asserts.equals(env, "-I", fin[0], "isolated Python")
+        asserts.true(env, fin[2].endswith("/autoroute/krt_finish.py"), "the finish script: %s" % fin[2])
+        asserts.false(env, "--allow_unrouted" in fin, "unrouted fails by default")
+    files = [f.basename for f in analysistest.target_under_test(env)[DefaultInfo].files.to_list()]
+    asserts.equals(env, ["routed_krt_board.kicad_pcb"], files)
+    return analysistest.end(env)
+
+autoroute_krt_action_test = analysistest.make(_autoroute_krt_action_impl)

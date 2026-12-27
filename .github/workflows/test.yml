@@ -165,6 +165,26 @@ jobs:
           bazel aquery 'mnemonic(Freerouting, //tests/autoroute:routed)' > "${HOME}/aquery.log"
           grep -F "ExecutionInfo: {block-network: ''}" "${HOME}/aquery.log"
 
+      # kicad_autoroute(router = "krt"): KiCadRoutingTools runs without
+      # network, and a Freerouting target depends on none of it, so a user
+      # who routes with Freerouting fetches none of it (issue #104).
+      - name: KiCadRoutingTools runs without network
+        run: |
+          set -o nounset -o pipefail
+          bazel aquery 'mnemonic(KrtRoute, //tests/autoroute:routed_krt)' > "${HOME}/aquery_krt.log"
+          grep -F "ExecutionInfo: {block-network: ''}" "${HOME}/aquery_krt.log"
+
+      - name: Only router = "krt" depends on KiCadRoutingTools
+        run: |
+          set -o nounset -o pipefail
+          bazel cquery 'deps(//tests/autoroute:routed)' > "${HOME}/deps_fr.log"
+          if grep -E 'kicad_routing_tools|hdlf_kicad_krt_pip|python_3_14' "${HOME}/deps_fr.log"; then
+            echo "a Freerouting target depends on KiCadRoutingTools"; exit 1
+          fi
+          bazel cquery 'deps(//tests/autoroute:routed_krt)' > "${HOME}/deps_krt.log"
+          grep -q 'kicad_routing_tools' "${HOME}/deps_krt.log"
+          grep -q 'hdlf_kicad_krt_pip' "${HOME}/deps_krt.log"
+
 
   # Advisory: whether every dependency resolves from the published
   # registries, the filmil registry first and then the BCR, with no flag

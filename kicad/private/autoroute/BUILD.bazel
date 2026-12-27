@@ -9,6 +9,7 @@ load("//kicad/private:autoroute.bzl", "autoroute_selftest")
 exports_files(
     [
         "dsn.py",
+        "krt_finish.py",
         "ses.py",
     ],
     visibility = ["//visibility:public"],

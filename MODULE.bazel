@@ -28,6 +28,26 @@ bazel_dep(name = "rules_bittorrent", version = "2.1.1")
 # already.
 bazel_dep(name = "rules_java", version = "9.3.0")
 
+# kicad_autoroute(router = "krt") runs KiCadRoutingTools (issue #104) on
+# rules_python's CPython 3.14.10 (python-build-standalone 20261026),
+# pinned to the patch release, with numpy 2.5.5, scipy 1.18.1 and shapely
+# 2.2.0 from a hashed lock (//third_party/kicad_routing_tools). The
+# toolchain is not the default: a user's own default Python is untouched,
+# and krt_route asks for 3.14.10 itself. All of it is fetched only for a
+# target that routes with KiCadRoutingTools.
+bazel_dep(name = "rules_python", version = "2.4.6")
+
+python = use_extension("@rules_python//python/extensions:python.bzl", "python")
+python.toolchain(python_version = "3.14.10")
+
+pip = use_extension("@rules_python//python/extensions:pip.bzl", "pip")
+pip.parse(
+    hub_name = "hdlf_kicad_krt_pip",
+    python_version = "3.14.10",
+    requirements_lock = "//third_party/kicad_routing_tools:requirements_lock.txt",
+)
+use_repo(pip, "hdlf_kicad_krt_pip")
+
 java_toolchains = use_extension("@rules_java//java:extensions.bzl", "toolchains")
 use_repo(java_toolchains, "remotejdk25_linux")
 
@@ -44,7 +64,7 @@ register_toolchains(
 
 # KiCad itself, prebuilt and pinned by sha256 (kicad/private/extensions.bzl).
 kicad = use_extension("//kicad:extensions.bzl", "kicad")
-use_repo(kicad, "freerouting", "kicad_libs", "kicad_toolchains")
+use_repo(kicad, "freerouting", "kicad_libs", "kicad_routing_tools", "kicad_toolchains")
 
 register_toolchains(
     "@kicad_toolchains//:all",
@@ -56,6 +76,8 @@ register_toolchains(
     # Freerouting, for kicad_autoroute, and its stand-in.
     "//kicad/toolchains:freerouting",
     "//kicad/toolchains:freerouting_stub",
+    # KiCadRoutingTools, for kicad_autoroute(router = "krt").
+    "//kicad/toolchains:krt",
 )
 
 # The demonstration tools of the swap test template

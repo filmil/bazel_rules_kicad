@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# krt_route: the tool of the KiCadRoutingTools toolchain
+# (//kicad/toolchains:krt), for kicad_autoroute(router = "krt"), issue #104.
+# It runs on rules_python's CPython 3.14.10 with the wheels pinned in
+# //third_party/kicad_routing_tools:requirements_lock.txt; route.py's exact
+# fill runs KiCad's own python (KICAD_PYTHON).
+load("@rules_python//python:py_binary.bzl", "py_binary")
+load("@rules_python//python:py_test.bzl", "py_test")
+
+package(default_visibility = ["//kicad:__subpackages__"])
+
+_LINUX_X86_64 = [
+    "@platforms//os:linux",
+    "@platforms//cpu:x86_64",
+]
+
+py_binary(
+    name = "krt_route",
+    srcs = ["krt_route.py"],
+    main = "krt_route.py",
+    python_version = "3.14.10",
+    target_compatible_with = _LINUX_X86_64,
+    deps = [
+        "@hdlf_kicad_krt_pip//numpy",
+        "@hdlf_kicad_krt_pip//scipy",
+        "@hdlf_kicad_krt_pip//shapely",
+    ],
+)
+
+py_test(
+    name = "krt_route_test",
+    size = "small",
+    srcs = [
+        "krt_route.py",
+        "krt_route_test.py",
+    ],
+    imports = ["."],
+    main = "krt_route_test.py",
+    python_version = "3.14.10",
+    target_compatible_with = _LINUX_X86_64,
+    visibility = ["//visibility:private"],
+)
