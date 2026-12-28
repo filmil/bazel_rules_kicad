@@ -103,7 +103,14 @@ def _autoroute_krt_action_impl(ctx):
     if "KrtRoute" in by:
         route = by["KrtRoute"][0]
         args = _tool_args(route)
-        asserts.equals(env, "--krt_root", args[0], "krt_route gets the release's root")
+        tool = route.argv[route.argv.index("--") + 1]
+        asserts.true(env, "python_3_14" in tool and tool.endswith("/bin/python3"), "the tool is rules_python's interpreter: %s" % tool)
+        asserts.equals(env, ["-B", "-s"], args[:2], "no .pyc, no user site")
+        asserts.true(env, args[2].endswith("/krt/krt_route.py"), "the interpreter runs krt_route.py: %s" % args[2])
+        paths = [args[i + 1] for i in range(len(args) - 1) if args[i] == "--pythonpath"]
+        for wheel in ["numpy", "scipy", "shapely"]:
+            asserts.true(env, len([p for p in paths if "_" + wheel + "_" in p]) == 1, "%s's directory on --pythonpath: %s" % (wheel, paths))
+        asserts.true(env, "--krt_root" in args, "krt_route gets the release's root")
         asserts.true(env, "--escalation" in args and args[args.index("--escalation") + 1] == "board", "krt_args reach route.py")
         argv = route.argv
         envs = [argv[i + 1] for i in range(len(argv) - 1) if argv[i] == "--env"]

@@ -12,9 +12,9 @@ common \
 common --repo_env=BAZEL_DO_NOT_DETECT_CPP_TOOLCHAIN=1
 
 # This repository's own Python tests start on rules_python's interpreter
-# (the script bootstrap), not through the host's python3. The krt
-# toolchain's tool sets the same on its own edge (py_script_tool), for
-# users of the module, who do not read this file.
+# (the script bootstrap), not through the host's python3. Users of the
+# module do not read this file, and need not: the krt toolchain runs
+# rules_python's interpreter itself (//kicad/private/krt:krt_python).
 common --@rules_python//python/config_settings:bootstrap_impl=script
 
 # Actions see a fixed PATH, not the host's, and have no network.

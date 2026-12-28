@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
 #
-# krt_route: the tool of the KiCadRoutingTools toolchain
-# (//kicad/toolchains:krt), for kicad_autoroute(router = "krt"), issue #104.
-# It runs on rules_python's CPython 3.14.10 with the wheels pinned in
-# //third_party/kicad_routing_tools:requirements_lock.txt; route.py's exact
-# fill runs KiCad's own python (KICAD_PYTHON).
-load("@rules_python//python:py_binary.bzl", "py_binary")
+# The KiCadRoutingTools toolchain's Python (//kicad/toolchains:krt), for
+# kicad_autoroute(router = "krt"), issue #104: rules_python's CPython
+# 3.14.10, krt_route.py, and the wheels pinned in
+# //third_party/kicad_routing_tools:requirements_lock.txt. The action runs
+# the interpreter on krt_route.py itself; route.py's exact fill runs KiCad's
+# own python (KICAD_PYTHON).
 load("@rules_python//python:py_test.bzl", "py_test")
-load("//kicad/private:krt_toolchain.bzl", "py_script_tool")
+load(":krt_python.bzl", "krt_python")
 
 package(default_visibility = ["//kicad:__subpackages__"])
 
@@ -16,27 +16,15 @@ _LINUX_X86_64 = [
     "@platforms//cpu:x86_64",
 ]
 
-py_binary(
-    name = "krt_route",
-    srcs = ["krt_route.py"],
-    # No implicit __init__.py files (rules_python deprecates them).
-    legacy_create_init = 0,
-    main = "krt_route.py",
-    python_version = "3.14.10",
+krt_python(
+    name = "krt_python",
+    script = "krt_route.py",
     target_compatible_with = _LINUX_X86_64,
     deps = [
         "@hdlf_kicad_krt_pip//numpy",
         "@hdlf_kicad_krt_pip//scipy",
         "@hdlf_kicad_krt_pip//shapely",
     ],
-)
-
-# krt_route as the toolchain runs it: started on rules_python's own
-# interpreter (the script bootstrap), never through the host's python3.
-py_script_tool(
-    name = "krt_route_tool",
-    binary = ":krt_route",
-    target_compatible_with = _LINUX_X86_64,
 )
 
 py_test(
@@ -47,6 +35,7 @@ py_test(
         "krt_route_test.py",
     ],
     imports = ["."],
+    # No implicit __init__.py files (rules_python deprecates them).
     legacy_create_init = 0,
     main = "krt_route_test.py",
     python_version = "3.14.10",

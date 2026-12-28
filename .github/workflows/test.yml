@@ -188,16 +188,18 @@ jobs:
             echo "a router = krt target depends on Freerouting"; exit 1
           fi
 
-      # krt_route starts on rules_python's own interpreter even for a user
-      # whose build does not set the script bootstrap: py_script_tool sets
-      # it on the tool's edge. Forced back to system_python here (as a
-      # user's default), the tool is still the script bootstrap's bash stub,
-      # not a Python script started by the host's python3.
-      - name: KiCadRoutingTools never starts on the host's python3
+      # The KrtRoute action runs rules_python's interpreter itself on
+      # krt_route.py: no bootstrap script, so neither the host's python3
+      # nor its bash starts anything, whatever a user's build sets.
+      - name: KiCadRoutingTools starts on rules_python's interpreter only
         run: |
           set -o nounset -o pipefail
-          bazel build --@rules_python//python/config_settings:bootstrap_impl=system_python //kicad/private/krt:krt_route_tool
-          head -1 bazel-bin/kicad/private/krt/krt_route_tool | grep -Fx '#!/usr/bin/env bash'
+          bazel aquery --@rules_python//python/config_settings:bootstrap_impl=system_python 'mnemonic(KrtRoute, //tests/autoroute:routed_krt)' > "${HOME}/aquery_krt_argv.log"
+          grep -E 'python_3_14[^ ]*/bin/python3' "${HOME}/aquery_krt_argv.log"
+          grep -F 'krt/krt_route.py' "${HOME}/aquery_krt_argv.log"
+          if grep -E '/usr/bin/env|krt_route_tool' "${HOME}/aquery_krt_argv.log"; then
+            echo "KrtRoute starts through the host"; exit 1
+          fi
 
       # The same board as above, with router = "krt": the build fails and
       # counts what is left.

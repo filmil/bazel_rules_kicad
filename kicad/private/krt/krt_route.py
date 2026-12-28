@@ -1,7 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
-"""krt_route --krt_root DIR -- BOARD [OUT] [OPTIONS...]: runs
-KiCadRoutingTools' py_router/route.py on BOARD, from the release's files in
-DIR, as `python3 py_router/route.py BOARD [OUT] [OPTIONS...]` would.
+"""krt_route [--pythonpath P]... --krt_root DIR -- BOARD [OUT] [OPTIONS...]:
+runs KiCadRoutingTools' py_router/route.py on BOARD, from the release's
+files in DIR, as `python3 py_router/route.py BOARD [OUT] [OPTIONS...]`
+would.
+
+- The toolchain runs rules_python's interpreter on this file directly, so
+  each --pythonpath P (a wheel's import directory, relative to the
+  current directory) goes first on sys.path and on PYTHONPATH, in order,
+  for route.py and for any Python process it starts.
 
 - The release names its Linux router module grid_router-linux-x86_64.so,
   and build_router.py would copy it to grid_router.so. Here a symlink
@@ -23,11 +29,18 @@ import sys
 import tempfile
 import uuid
 
-USAGE = "usage: krt_route --krt_root DIR -- BOARD [OUT] [OPTIONS...]\n"
+USAGE = "usage: krt_route [--pythonpath P]... --krt_root DIR -- BOARD [OUT] [OPTIONS...]\n"
 
 
 def parse(argv):
-    """(root, route.py's arguments), or an error message."""
+    """((root, route.py's arguments, the --pythonpath directories)), or an
+    error message."""
+    paths = []
+    while len(argv) >= 2 and argv[0] == "--pythonpath":
+        if not os.path.isdir(argv[1]):
+            return None, "krt_route: --pythonpath %s is not a directory\n" % argv[1]
+        paths.append(os.path.abspath(argv[1]))
+        argv = argv[2:]
     if len(argv) < 4 or argv[0] != "--krt_root" or argv[2] != "--":
         return None, USAGE
     root, args = os.path.abspath(argv[1]), argv[3:]
@@ -39,7 +52,7 @@ def parse(argv):
     for var in ("KICAD_CLI", "KICAD_PYTHON"):
         if not os.environ.get(var):
             return None, "krt_route: %s is not set\n" % var
-    return (root, args), None
+    return (root, args, paths), None
 
 
 def seed(board):
@@ -51,6 +64,12 @@ def seed(board):
     rng = random.Random(digest)
     uuid.uuid4 = lambda: uuid.UUID(int=rng.getrandbits(128), version=4)
     random.seed(digest)
+
+
+def put_first(paths):
+    """The directories, in order, first on sys.path and on PYTHONPATH."""
+    sys.path[0:0] = paths
+    os.environ["PYTHONPATH"] = os.pathsep.join(paths + [p for p in os.environ.get("PYTHONPATH", "").split(os.pathsep) if p])
 
 
 def module_dir(root):
@@ -68,8 +87,9 @@ def main(argv):
     if err:
         sys.stderr.write(err)
         return 2
-    root, args = parsed
+    root, args, paths = parsed
     sys.dont_write_bytecode = True
+    put_first(paths)
     # As rust_alloc.py sets it, before the module (and its mimalloc) loads.
     os.environ.setdefault("MIMALLOC_PURGE_DELAY", "0")
     seed(args[0])

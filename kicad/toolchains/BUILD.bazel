@@ -144,12 +144,12 @@ toolchain(
 )
 
 # KiCadRoutingTools, for kicad_autoroute(router = "krt"): the release's
-# files, fetched only when a build routes with it, and krt_route on
-# rules_python's Python 3.14 (issue #104).
+# files, fetched only when a build routes with it, and rules_python's
+# Python 3.14 with krt_route.py and the wheels (issue #104).
 krt_toolchain(
     name = "krt_impl",
     files = "//third_party/kicad_routing_tools:files",
-    route = "//kicad/private/krt:krt_route_tool",
+    python = "//kicad/private/krt:krt_python",
     route_py = "//third_party/kicad_routing_tools:route_py",
     # Not in //kicad/toolchains:all: only toolchain resolution for a
     # router = "krt" target analyses it, and so fetches what it needs.
