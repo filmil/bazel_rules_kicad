@@ -7,7 +7,7 @@
 # clearance and track width; the routing must be deterministic and use
 # only tools from toolchains.
 load("//kicad:defs.bzl", "determinism_test", "golden_test", "kicad_autoroute", "kicad_drc_test", "kicad_pcb", "kicad_render", "swap_test")
-load(":action_test.bzl", "autoroute_action_test", "autoroute_no_rules_action_test", "autoroute_options_action_test", "autoroute_ses_action_test")
+load(":action_test.bzl", "autoroute_action_test", "autoroute_krt_action_test", "autoroute_no_rules_action_test", "autoroute_options_action_test", "autoroute_ses_action_test")
 
 # tests/fill_zones routes its copy of this board with the same rules.
 exports_files(
@@ -275,4 +275,103 @@ kicad_autoroute(
     pcb = ":ring_placed",
     ses = "routed.ses",
     tags = ["manual"],
+)
+
+# router = "krt": KiCadRoutingTools routes the same boards (issue #104).
+# The routed board must pass the same DRC and come out the same on every
+# build; the report has the same form as Freerouting's.
+kicad_autoroute(
+    name = "routed_krt",
+    pcb = ":placed",
+    router = "krt",
+)
+
+kicad_pcb(
+    name = "routed_krt_pcb",
+    board = ":routed_krt",
+    design_rules = "rules.kicad_dru",
+    netlist = "circuit.net",
+    deps = ["@kicad_libs//:footprints"],
+)
+
+kicad_drc_test(
+    name = "krt_drc_test",
+    size = "small",
+    pcb = ":routed_krt_pcb",
+)
+
+determinism_test(
+    name = "krt_determinism_test",
+    size = "small",
+    target = ":routed_krt",
+)
+
+filegroup(
+    name = "krt_report",
+    srcs = [":routed_krt"],
+    output_group = "report",
+)
+
+golden_test(
+    name = "krt_report_test",
+    size = "small",
+    src = ":krt_report",
+    golden = "expected_krt.routing.md",
+)
+
+# The ring board needs both layers and vias.
+kicad_autoroute(
+    name = "ring_routed_krt",
+    pcb = ":ring_placed",
+    router = "krt",
+)
+
+kicad_pcb(
+    name = "ring_routed_krt_pcb",
+    board = ":ring_routed_krt",
+    design_rules = "rules.kicad_dru",
+    netlist = "circuit.net",
+    deps = ["@kicad_libs//:footprints"],
+)
+
+kicad_drc_test(
+    name = "ring_krt_drc_test",
+    size = "small",
+    pcb = ":ring_routed_krt_pcb",
+)
+
+# krt_args reach route.py: this one routes with --escalation board, so the
+# option is run, not only passed. Its action test checks that Python's
+# hashing and BLAS threads are fixed and that no Freerouting action runs.
+kicad_autoroute(
+    name = "routed_krt_board",
+    krt_args = [
+        "--escalation",
+        "board",
+    ],
+    pcb = ":placed",
+    router = "krt",
+)
+
+autoroute_krt_action_test(
+    name = "krt_action_test",
+    size = "small",
+    target_under_test = ":routed_krt_board",
+)
+
+# The unroutable board with router = "krt": building :unroutable_krt_routed
+# fails with "KiCadRoutingTools left N connection(s) unrouted" (the CI
+# workflow checks it); with allow_unrouted it builds.
+kicad_autoroute(
+    name = "unroutable_krt_routed",
+    pcb = ":unroutable",
+    router = "krt",
+    tags = ["manual"],
+)
+
+kicad_autoroute(
+    name = "unroutable_krt_allowed",
+    allow_unrouted = True,
+    pcb = ":unroutable",
+    router = "krt",
 )
