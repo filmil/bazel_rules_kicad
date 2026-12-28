@@ -10,6 +10,15 @@
 # and use only tools from toolchains.
 load("//kicad:defs.bzl", "determinism_test", "golden_test", "kicad_autoroute", "kicad_drc_test", "kicad_fill_zones", "kicad_pcb", "kicad_render", "swap_test")
 
+# tests/autoroute routes this board with router = "krt" (issue #116).
+exports_files(
+    [
+        "board.kicad_pcb",
+        "rules_fill.kicad_dru",
+    ],
+    visibility = ["//tests:__subpackages__"],
+)
+
 kicad_pcb(
     name = "placed",
     board = "board.kicad_pcb",

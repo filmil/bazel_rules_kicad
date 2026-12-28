@@ -6,7 +6,7 @@
 # which also fails on any unconnected item; the DSN must carry the rules'
 # clearance and track width; the routing must be deterministic and use
 # only tools from toolchains.
-load("//kicad:defs.bzl", "determinism_test", "golden_test", "kicad_autoroute", "kicad_drc_test", "kicad_pcb", "kicad_render", "swap_test")
+load("//kicad:defs.bzl", "determinism_test", "golden_test", "kicad_autoroute", "kicad_drc_test", "kicad_fill_zones", "kicad_pcb", "kicad_render", "swap_test")
 load(":action_test.bzl", "autoroute_action_test", "autoroute_krt_action_test", "autoroute_no_rules_action_test", "autoroute_options_action_test", "autoroute_ses_action_test")
 
 # tests/fill_zones routes its copy of this board with the same rules.
@@ -374,4 +374,64 @@ kicad_autoroute(
     allow_unrouted = True,
     pcb = ":unroutable",
     router = "krt",
+)
+
+# A board with a copper pour, routed with router = "krt" (issue #116):
+# tests/fill_zones' copy of this board, with a GND zone on B.Cu.
+# KiCadRoutingTools checks pours with KiCad's exact zone fill, which no
+# board above has. The routed board must come out the same on every build.
+# GND may be left to its zone, as Freerouting leaves it, so the board is
+# filled with KiCad's filler and the DRC of the filled board fails if any
+# pad is still unconnected.
+kicad_pcb(
+    name = "pour_placed",
+    board = "//tests/fill_zones:board.kicad_pcb",
+    design_rules = "rules.kicad_dru",
+    netlist = "circuit.net",
+    deps = ["@kicad_libs//:footprints"],
+)
+
+kicad_autoroute(
+    name = "pour_routed_krt",
+    allow_unrouted = True,
+    pcb = ":pour_placed",
+    router = "krt",
+)
+
+determinism_test(
+    name = "pour_krt_determinism_test",
+    size = "small",
+    target = ":pour_routed_krt",
+)
+
+kicad_pcb(
+    name = "pour_routed_krt_pcb",
+    board = ":pour_routed_krt",
+    design_rules = "//tests/fill_zones:rules_fill.kicad_dru",
+    netlist = "circuit.net",
+    deps = ["@kicad_libs//:footprints"],
+)
+
+kicad_fill_zones(
+    name = "pour_filled_krt",
+    pcb = ":pour_routed_krt_pcb",
+)
+
+kicad_pcb(
+    name = "pour_filled_krt_pcb",
+    board = ":pour_filled_krt",
+    design_rules = "//tests/fill_zones:rules_fill.kicad_dru",
+    netlist = "circuit.net",
+    deps = ["@kicad_libs//:footprints"],
+)
+
+kicad_drc_test(
+    name = "pour_krt_drc_test",
+    size = "small",
+    pcb = ":pour_filled_krt_pcb",
+)
+
+kicad_render(
+    name = "pour_krt_render",
+    pcb = ":pour_filled_krt_pcb",
 )
