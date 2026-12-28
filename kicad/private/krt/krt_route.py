@@ -31,6 +31,9 @@ def parse(argv):
     if len(argv) < 4 or argv[0] != "--krt_root" or argv[2] != "--":
         return None, USAGE
     root, args = os.path.abspath(argv[1]), argv[3:]
+    for rel in (os.path.join("py_router", "route.py"), os.path.join("rust_router", "grid_router-linux-x86_64.so")):
+        if not os.path.isfile(os.path.join(root, rel)):
+            return None, "krt_route: --krt_root %s has no %s\n" % (root, rel)
     if not os.path.isfile(args[0]):
         return None, "krt_route: BOARD %s is not a file\n" % args[0]
     for var in ("KICAD_CLI", "KICAD_PYTHON"):

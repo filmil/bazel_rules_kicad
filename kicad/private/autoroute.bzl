@@ -145,7 +145,7 @@ def _krt_autoroute_impl(ctx):
     kicad = ctx.toolchains[_KICAD]
     krt = ctx.toolchains[_KRT].krt
     if "kicad_python" not in kicad.tools:
-        fail("%s: the KiCad toolchain has no kicad_python; KiCadRoutingTools' exact fill needs it" % ctx.label)
+        fail("%s: the KiCad toolchain has no kicad_python; router = \"krt\" needs it, for KiCadRoutingTools' exact fill and for the unrouted count" % ctx.label)
     base = ctx.label.name[:-len(".kicad_pcb")] if ctx.label.name.endswith(".kicad_pcb") else ctx.label.name
     routed = ctx.actions.declare_file(base + ".krt.kicad_pcb")
     out = ctx.actions.declare_file(base + ".kicad_pcb")
@@ -191,7 +191,7 @@ def _krt_autoroute_impl(ctx):
         _KICAD,
         "kicad_python",
         arguments = args,
-        inputs = depset([ctx.file._finish, ctx.file._ses, routed], transitive = [pcb.files]),
+        inputs = [ctx.file._finish, ctx.file._ses, routed],
         outputs = [out, report],
         mnemonic = "KrtFinish",
         progress_message = "Checking the routes of %{label}",

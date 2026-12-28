@@ -184,6 +184,19 @@ jobs:
           bazel cquery 'deps(//tests/autoroute:routed_krt)' > "${HOME}/deps_krt.log"
           grep -q 'kicad_routing_tools' "${HOME}/deps_krt.log"
           grep -q 'hdlf_kicad_krt_pip' "${HOME}/deps_krt.log"
+          if grep -E 'freerouting\.jar|remotejdk' "${HOME}/deps_krt.log"; then
+            echo "a router = krt target depends on Freerouting"; exit 1
+          fi
+
+      # The same board as above, with router = "krt": the build fails and
+      # counts what is left.
+      - name: An unroutable board fails the build with router = "krt"
+        run: |
+          set -o nounset -o pipefail
+          if bazel build //tests/autoroute:unroutable_krt_routed > "${HOME}/route_krt.log" 2>&1; then
+            echo "the unroutable board built"; exit 1
+          fi
+          grep -E 'krt_finish: KiCadRoutingTools left [0-9]+ connection\(s\) unrouted' "${HOME}/route_krt.log"
 
 
   # Advisory: whether every dependency resolves from the published

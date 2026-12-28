@@ -14,14 +14,16 @@ KrtToolchainInfo = provider(
 
 def _krt_toolchain_impl(ctx):
     route_py = ctx.file.route_py
-    if route_py.basename != "route.py" or not route_py.dirname.endswith("/py_router"):
+    parent = route_py.dirname
+    if route_py.basename != "route.py" or not (parent == "py_router" or parent.endswith("/py_router")):
         fail("route_py: %s is not <root>/py_router/route.py" % route_py.path)
+    root = parent[:-len("py_router")].rstrip("/") or "."
     files = depset([route_py] + ctx.files.files)
     return [platform_common.ToolchainInfo(
         tools = {"route": ctx.attr.route[DefaultInfo].files_to_run},
         tool_inputs = files,
         krt = KrtToolchainInfo(
-            root = route_py.dirname[:-len("/py_router")],
+            root = root,
             files = files,
             version = ctx.attr.version,
         ),

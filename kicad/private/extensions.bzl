@@ -191,7 +191,7 @@ _freerouting_repo = repository_rule(implementation = _freerouting_repo_impl)
 KRT_VERSION = "0.25.2"
 
 _KRT = struct(
-    urls = ["https://github.com/drandyhaas/KiCadRoutingTools/releases/download/v0.25.2/KiCadRoutingTools-0.25.2.zip"],
+    urls = ["https://github.com/drandyhaas/KiCadRoutingTools/releases/download/v{v}/KiCadRoutingTools-{v}.zip".format(v = KRT_VERSION)],
     sha256 = "32367e0b7baef645cf4d74fe98352f398f109eec9daef3e7c84c06656aedbc5e",
     strip_prefix = "plugins",
 )

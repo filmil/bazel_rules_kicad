@@ -340,8 +340,9 @@ kicad_drc_test(
     pcb = ":ring_routed_krt_pcb",
 )
 
-# The actions only: krt_args reach route.py, Python's hashing and BLAS
-# threads are fixed, and no Freerouting action runs.
+# krt_args reach route.py: this one routes with --escalation board, so the
+# option is run, not only passed. Its action test checks that Python's
+# hashing and BLAS threads are fixed and that no Freerouting action runs.
 kicad_autoroute(
     name = "routed_krt_board",
     krt_args = [
@@ -350,11 +351,27 @@ kicad_autoroute(
     ],
     pcb = ":placed",
     router = "krt",
-    tags = ["manual"],
 )
 
 autoroute_krt_action_test(
     name = "krt_action_test",
     size = "small",
     target_under_test = ":routed_krt_board",
+)
+
+# The unroutable board with router = "krt": building :unroutable_krt_routed
+# fails with "KiCadRoutingTools left N connection(s) unrouted" (the CI
+# workflow checks it); with allow_unrouted it builds.
+kicad_autoroute(
+    name = "unroutable_krt_routed",
+    pcb = ":unroutable",
+    router = "krt",
+    tags = ["manual"],
+)
+
+kicad_autoroute(
+    name = "unroutable_krt_allowed",
+    allow_unrouted = True,
+    pcb = ":unroutable",
+    router = "krt",
 )

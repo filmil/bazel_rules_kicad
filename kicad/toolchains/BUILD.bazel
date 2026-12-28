@@ -151,6 +151,9 @@ krt_toolchain(
     files = "//third_party/kicad_routing_tools:files",
     route = "//kicad/private/krt:krt_route",
     route_py = "//third_party/kicad_routing_tools:route_py",
+    # Not in //kicad/toolchains:all: only toolchain resolution for a
+    # router = "krt" target analyses it, and so fetches what it needs.
+    tags = ["manual"],
     version = KRT_VERSION,
 )
 
