@@ -231,8 +231,9 @@ def kicad_autoroute(
         ses = None,
         krt_args = None,
         **kwargs):
-    """A board's copper, routed by Freerouting (the default) or by
-    KiCadRoutingTools (`router = "krt"`).
+    """A board's copper, routed by Freerouting or by KiCadRoutingTools.
+
+    Freerouting is the default; `router = "krt"` picks KiCadRoutingTools.
 
     ```starlark
     kicad_pcb(
@@ -355,10 +356,11 @@ def kicad_autoroute(
 
     The output group `report` holds `<name>.routing.md`, the routing for a
     person to read: per net, the track length on each copper layer, the
-    tracks and the vias, and how many connections are left unrouted. With Freerouting,
-    the output groups `dsn` and `ses` hold the DSN and the session imported,
-    and `reroute` Freerouting's session of this build: with `ses`, a new
-    `<name>.fresh.ses`, routed only when that group is built.
+    tracks and the vias, and how many connections are left unrouted. With
+    Freerouting, the output groups `dsn` and `ses` hold the DSN and the
+    session imported, and `reroute` Freerouting's session of this build:
+    with `ses`, a new `<name>.fresh.ses`, routed only when that group is
+    built.
 
     Args:
         name: The target's name; the output is `<name>.kicad_pcb`.

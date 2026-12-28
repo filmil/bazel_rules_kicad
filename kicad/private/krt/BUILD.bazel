@@ -18,6 +18,8 @@ _LINUX_X86_64 = [
 py_binary(
     name = "krt_route",
     srcs = ["krt_route.py"],
+    # No implicit __init__.py files (rules_python deprecates them).
+    legacy_create_init = 0,
     main = "krt_route.py",
     python_version = "3.14.10",
     target_compatible_with = _LINUX_X86_64,
@@ -36,6 +38,7 @@ py_test(
         "krt_route_test.py",
     ],
     imports = ["."],
+    legacy_create_init = 0,
     main = "krt_route_test.py",
     python_version = "3.14.10",
     target_compatible_with = _LINUX_X86_64,
