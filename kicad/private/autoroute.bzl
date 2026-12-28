@@ -170,9 +170,11 @@ def _krt_autoroute_impl(ctx):
         ctx,
         _KRT,
         "route",
-        # -B: no .pyc written; -s: no user site directory. krt_route.py puts
-        # the wheels' directories on the path (--pythonpath).
-        arguments = ["-B", "-s", krt.script.path] +
+        # -B: no .pyc written; -s: no user site directory; -P: not the
+        # script's own directory first on sys.path. No -E: the action's
+        # environment is only what this rule sets (PYTHONHASHSEED among
+        # it). krt_route.py puts the wheels' directories on sys.path.
+        arguments = ["-B", "-s", "-P", krt.script.path] +
                     [a for p in krt.pythonpath for a in ("--pythonpath", p)] +
                     ["--krt_root", krt.root, "--", pcb.board.path, routed.path] + ctx.attr.krt_args,
         inputs = depset(transitive = [pcb.files, kicad.tool_inputs]),

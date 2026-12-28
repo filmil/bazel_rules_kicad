@@ -27,16 +27,30 @@ def _krt_python_impl(ctx):
     runtime = ctx.attr._py_toolchain[0][platform_common.ToolchainInfo].py3_runtime
     if not runtime or not runtime.interpreter:
         fail("%s: the Python toolchain has no interpreter file" % ctx.label)
-    imports = depset(transitive = [d[PyInfo].imports for d in ctx.attr.deps])
-    libs = depset(transitive = [d[DefaultInfo].default_runfiles.files for d in ctx.attr.deps])
+    imports = depset(transitive = [d[PyInfo].imports for d in ctx.attr.deps]).to_list()
+    libs = depset(transitive = [
+        t
+        for d in ctx.attr.deps
+        for t in (d[PyInfo].transitive_sources, d[DefaultInfo].files, d[DefaultInfo].default_runfiles.files)
+    ])
 
-    # PyInfo's imports are runfiles paths of external repositories,
-    # <repo>/<dir>; in the execution root they are external/<repo>/<dir>.
+    # PyInfo's imports are runfiles paths, <repo>/<dir>. Each one's
+    # directory in the execution root comes from a file under it: its
+    # exec path minus the part of its short path below the import. This
+    # holds for external, generated and sibling-layout files alike.
+    pythonpath = []
+    for imp in imports:
+        prefix = "../" + imp + "/"
+        under = [f for f in libs.to_list() if f.short_path.startswith(prefix)]
+        if not under:
+            fail("%s: no file of the deps is under the import %s" % (ctx.label, imp))
+        f = under[0]
+        pythonpath.append(f.path[:len(f.path) - len(f.short_path) + len(prefix) - 1])
     return [KrtPythonInfo(
         interpreter = runtime.interpreter,
         script = ctx.file.script,
-        pythonpath = ["external/" + i for i in imports.to_list()],
-        files = depset([ctx.file.script], transitive = [runtime.files, libs]),
+        pythonpath = pythonpath,
+        files = depset([runtime.interpreter, ctx.file.script], transitive = [runtime.files, libs]),
     )]
 
 krt_python = rule(

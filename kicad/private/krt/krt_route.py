@@ -6,8 +6,9 @@ would.
 
 - The toolchain runs rules_python's interpreter on this file directly, so
   each --pythonpath P (a wheel's import directory, relative to the
-  current directory) goes first on sys.path and on PYTHONPATH, in order,
-  for route.py and for any Python process it starts.
+  current directory) goes first on sys.path, in order. Not on PYTHONPATH:
+  route.py starts KiCad's own Python, another version, which must not
+  import these wheels.
 
 - The release names its Linux router module grid_router-linux-x86_64.so,
   and build_router.py would copy it to grid_router.so. Here a symlink
@@ -37,7 +38,7 @@ def parse(argv):
     error message."""
     paths = []
     while len(argv) >= 2 and argv[0] == "--pythonpath":
-        if not os.path.isdir(argv[1]):
+        if not os.path.isdir(argv[1]) or argv[1].startswith("--"):
             return None, "krt_route: --pythonpath %s is not a directory\n" % argv[1]
         paths.append(os.path.abspath(argv[1]))
         argv = argv[2:]
@@ -67,9 +68,8 @@ def seed(board):
 
 
 def put_first(paths):
-    """The directories, in order, first on sys.path and on PYTHONPATH."""
+    """The directories, in order, first on sys.path."""
     sys.path[0:0] = paths
-    os.environ["PYTHONPATH"] = os.pathsep.join(paths + [p for p in os.environ.get("PYTHONPATH", "").split(os.pathsep) if p])
 
 
 def module_dir(root):

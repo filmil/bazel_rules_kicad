@@ -40,15 +40,25 @@ class KrtRouteTest(unittest.TestCase):
             ["--pythonpath", a, "--pythonpath", b, "--krt_root", self.dir, "--", self.board])
         self.assertIsNone(err)
         self.assertEqual(paths, [os.path.abspath(a), os.path.abspath(b)])
-        parsed, err = krt_route.parse(["--pythonpath", os.path.join(self.dir, "none"), "--krt_root", self.dir, "--", self.board])
-        self.assertIsNone(parsed)
-        self.assertIn("--pythonpath", err)
+        for bad in (
+            ["--pythonpath", os.path.join(self.dir, "none"), "--krt_root", self.dir, "--", self.board],  # missing
+            ["--pythonpath", self.board, "--krt_root", self.dir, "--", self.board],  # a file, not a directory
+            ["--pythonpath", "--krt_root", self.dir, "--", self.board],  # no value
+        ):
+            parsed, err = krt_route.parse(bad)
+            self.assertIsNone(parsed, bad)
+            self.assertTrue(err, bad)
 
     def test_put_first(self):
-        with mock.patch.dict(os.environ, {"PYTHONPATH": "/x"}), mock.patch.object(sys, "path", ["/s"]):
+        # On sys.path only: route.py starts KiCad's own Python, which must
+        # not see these wheels through PYTHONPATH.
+        env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+        with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(sys, "path", ["/s"]):
             krt_route.put_first(["/a", "/b"])
             self.assertEqual(sys.path, ["/a", "/b", "/s"])
-            self.assertEqual(os.environ["PYTHONPATH"], os.pathsep.join(["/a", "/b", "/x"]))
+            self.assertNotIn("PYTHONPATH", os.environ)
+            krt_route.put_first([])
+            self.assertEqual(sys.path, ["/a", "/b", "/s"])
 
     def test_parse_errors(self):
         for argv in (

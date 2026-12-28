@@ -195,11 +195,11 @@ jobs:
         run: |
           set -o nounset -o pipefail
           bazel aquery --@rules_python//python/config_settings:bootstrap_impl=system_python 'mnemonic(KrtRoute, //tests/autoroute:routed_krt)' > "${HOME}/aquery_krt_argv.log"
-          grep -E 'python_3_14[^ ]*/bin/python3' "${HOME}/aquery_krt_argv.log"
-          grep -F 'krt/krt_route.py' "${HOME}/aquery_krt_argv.log"
-          if grep -E '/usr/bin/env|krt_route_tool' "${HOME}/aquery_krt_argv.log"; then
-            echo "KrtRoute starts through the host"; exit 1
-          fi
+          # The command line only, not the inputs: the launcher, then "--",
+          # then the tool, which must be the interpreter, on krt_route.py.
+          sed -n '/Command Line: (exec/,/^ *)$/p' "${HOME}/aquery_krt_argv.log" > "${HOME}/krt_argv.txt"
+          grep -m1 -A1 -Fx '    -- \' "${HOME}/krt_argv.txt" | tail -1 | grep -E 'python_3_14[^ ]*/bin/python3 \\$'
+          grep -F 'krt/krt_route.py' "${HOME}/krt_argv.txt"
 
       # The same board as above, with router = "krt": the build fails and
       # counts what is left.
