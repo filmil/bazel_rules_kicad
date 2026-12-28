@@ -58,3 +58,47 @@ hdlf_rules_kicad registers one (//kicad/toolchains:krt).""",
         ),
     },
 )
+
+# rules_python's default bootstrap starts a py_binary through the host's
+# python3 (#!/usr/bin/env python3), which a hermetic action must not use
+# and a CI container may not have. "script" starts it on rules_python's own
+# interpreter. A .bazelrc line would set it only for this repository's own
+# builds, so the tool's edge sets it, for every user of the module.
+_BOOTSTRAP_IMPL = str(Label("@rules_python//python/config_settings:bootstrap_impl"))
+
+def _script_bootstrap_impl(_settings, _attr):
+    return {_BOOTSTRAP_IMPL: "script"}
+
+_script_bootstrap = transition(
+    implementation = _script_bootstrap_impl,
+    inputs = [],
+    outputs = [_BOOTSTRAP_IMPL],
+)
+
+def _py_script_tool_impl(ctx):
+    binary = ctx.attr.binary[0][DefaultInfo]
+    exe = binary.files_to_run.executable
+    out = ctx.actions.declare_file(ctx.label.name)
+    ctx.actions.symlink(output = out, target_file = exe, is_executable = True)
+    return [DefaultInfo(
+        executable = out,
+        runfiles = ctx.runfiles(files = [exe]).merge(binary.default_runfiles),
+    )]
+
+py_script_tool = rule(
+    implementation = _py_script_tool_impl,
+    doc = """A py_binary built with rules_python's script bootstrap, as a tool.
+Its runfiles are its own (<name>.runfiles), where the bootstrap looks first.""",
+    attrs = {
+        "binary": attr.label(
+            doc = "The py_binary.",
+            mandatory = True,
+            executable = True,
+            cfg = _script_bootstrap,
+        ),
+        "_allowlist_function_transition": attr.label(
+            default = "@bazel_tools//tools/allowlists/function_transition_allowlist",
+        ),
+    },
+    executable = True,
+)

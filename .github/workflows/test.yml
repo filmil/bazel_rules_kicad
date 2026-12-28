@@ -188,6 +188,17 @@ jobs:
             echo "a router = krt target depends on Freerouting"; exit 1
           fi
 
+      # krt_route starts on rules_python's own interpreter even for a user
+      # whose build does not set the script bootstrap: py_script_tool sets
+      # it on the tool's edge. Forced back to system_python here (as a
+      # user's default), the tool is still the script bootstrap's bash stub,
+      # not a Python script started by the host's python3.
+      - name: KiCadRoutingTools never starts on the host's python3
+        run: |
+          set -o nounset -o pipefail
+          bazel build --@rules_python//python/config_settings:bootstrap_impl=system_python //kicad/private/krt:krt_route_tool
+          head -1 bazel-bin/kicad/private/krt/krt_route_tool | grep -Fx '#!/usr/bin/env bash'
+
       # The same board as above, with router = "krt": the build fails and
       # counts what is left.
       - name: An unroutable board fails the build with router = "krt"

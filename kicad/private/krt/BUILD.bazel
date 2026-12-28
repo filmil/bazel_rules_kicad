@@ -7,6 +7,7 @@
 # fill runs KiCad's own python (KICAD_PYTHON).
 load("@rules_python//python:py_binary.bzl", "py_binary")
 load("@rules_python//python:py_test.bzl", "py_test")
+load("//kicad/private:krt_toolchain.bzl", "py_script_tool")
 
 package(default_visibility = ["//kicad:__subpackages__"])
 
@@ -28,6 +29,14 @@ py_binary(
         "@hdlf_kicad_krt_pip//scipy",
         "@hdlf_kicad_krt_pip//shapely",
     ],
+)
+
+# krt_route as the toolchain runs it: started on rules_python's own
+# interpreter (the script bootstrap), never through the host's python3.
+py_script_tool(
+    name = "krt_route_tool",
+    binary = ":krt_route",
+    target_compatible_with = _LINUX_X86_64,
 )
 
 py_test(

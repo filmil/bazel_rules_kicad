@@ -149,7 +149,7 @@ toolchain(
 krt_toolchain(
     name = "krt_impl",
     files = "//third_party/kicad_routing_tools:files",
-    route = "//kicad/private/krt:krt_route",
+    route = "//kicad/private/krt:krt_route_tool",
     route_py = "//third_party/kicad_routing_tools:route_py",
     # Not in //kicad/toolchains:all: only toolchain resolution for a
     # router = "krt" target analyses it, and so fetches what it needs.
