@@ -13,6 +13,7 @@ load("@rules_python//python:py_info.bzl", "PyInfo")
 load("//kicad/private:krt_toolchain.bzl", "KrtPythonInfo")
 
 _PYTHON_VERSION = str(Label("@rules_python//python/config_settings:python_version"))
+_PY_TOOLCHAIN = "@rules_python//python:toolchain_type"
 
 def _python_3_14_impl(_settings, _attr):
     return {_PYTHON_VERSION: "3.14.10"}
@@ -24,7 +25,7 @@ _python_3_14 = transition(
 )
 
 def _krt_python_impl(ctx):
-    runtime = ctx.attr._py_toolchain[0][platform_common.ToolchainInfo].py3_runtime
+    runtime = ctx.toolchains[_PY_TOOLCHAIN].py3_runtime
     if not runtime or not runtime.interpreter:
         fail("%s: the Python toolchain has no interpreter file" % ctx.label)
     imports = depset(transitive = [d[PyInfo].imports for d in ctx.attr.deps]).to_list()
@@ -56,11 +57,14 @@ def _krt_python_impl(ctx):
 krt_python = rule(
     implementation = _krt_python_impl,
     doc = "rules_python's Python 3.14.10, a script, and the wheels it imports.",
+    # The rule's own configuration picks Python 3.14.10, so the toolchain
+    # (from ctx.toolchains, as every tool here) and the wheels are 3.14's.
+    cfg = _python_3_14,
+    toolchains = [_PY_TOOLCHAIN],
     attrs = {
         "deps": attr.label_list(
             doc = "The wheels (py_library targets of the pip hub).",
             providers = [PyInfo],
-            cfg = _python_3_14,
         ),
         "script": attr.label(
             doc = "The script the interpreter runs.",
@@ -69,10 +73,6 @@ krt_python = rule(
         ),
         "_allowlist_function_transition": attr.label(
             default = "@bazel_tools//tools/allowlists/function_transition_allowlist",
-        ),
-        "_py_toolchain": attr.label(
-            default = "@rules_python//python:current_py_toolchain",
-            cfg = _python_3_14,
         ),
     },
 )
