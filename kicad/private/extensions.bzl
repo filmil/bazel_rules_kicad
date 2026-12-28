@@ -187,11 +187,16 @@ _freerouting_repo = repository_rule(implementation = _freerouting_repo_impl)
 # (issue #104): its release's KiCad plugin zip, which holds the Python
 # sources and the prebuilt router module, grid_router-linux-x86_64.so
 # (sha256 61bcba22a86e1097de4a0ab1b33679a4eef2911efb2fd242b66461e41908d656,
-# the release's own). Fetched only when a build routes with it.
+# the release's own). This repository's release mirrors it
+# (tools/mirror/manifest.json); KiCadRoutingTools' own release is second.
+# Fetched only when a build routes with it.
 KRT_VERSION = "0.25.2"
 
 _KRT = struct(
-    urls = ["https://github.com/drandyhaas/KiCadRoutingTools/releases/download/v{v}/KiCadRoutingTools-{v}.zip".format(v = KRT_VERSION)],
+    urls = [
+        "https://github.com/filmil/bazel_rules_kicad/releases/download/mirror-kicad-routing-tools-0.25.2/KiCadRoutingTools-0.25.2.zip",
+        "https://github.com/drandyhaas/KiCadRoutingTools/releases/download/v0.25.2/KiCadRoutingTools-0.25.2.zip",
+    ],
     sha256 = "32367e0b7baef645cf4d74fe98352f398f109eec9daef3e7c84c06656aedbc5e",
     strip_prefix = "plugins",
 )

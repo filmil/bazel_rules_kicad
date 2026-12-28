@@ -363,7 +363,8 @@ versions, sources and licenses:
   autorouter of `kicad_autoroute(router = "krt")`. The release's KiCad
   plugin zip, `KiCadRoutingTools-0.25.2.zip`, sha256
   `32367e0b7baef645cf4d74fe98352f398f109eec9daef3e7c84c06656aedbc5e`,
-  from the GitHub release: its Python sources, and its prebuilt router
+  from the GitHub release (this repository's release
+  `mirror-kicad-routing-tools-0.25.2` mirrors it): its Python sources, and its prebuilt router
   module `grid_router-linux-x86_64.so` (sha256
   `61bcba22a86e1097de4a0ab1b33679a4eef2911efb2fd242b66461e41908d656`, the
   release's own binary). The module statically links the Rust crates of

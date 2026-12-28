@@ -45,6 +45,18 @@
           "url": "https://github.com/freerouting/freerouting/releases/download/v2.5.0/freerouting-2.5.0.jar"
         }
       ]
+    },
+    {
+      "tag": "mirror-kicad-routing-tools-0.25.2",
+      "title": "Mirror: KiCadRoutingTools 0.25.2 (KiCad plugin zip)",
+      "notes": "The KiCad plugin zip of KiCadRoutingTools 0.25.2, as https://github.com/drandyhaas/KiCadRoutingTools/releases/tag/v0.25.2 served it on 2026-12-27, for kicad_autoroute(router = \"krt\"): its Python sources and its prebuilt router module, grid_router-linux-x86_64.so (sha256 61bcba22a86e1097de4a0ab1b33679a4eef2911efb2fd242b66461e41908d656). License: MIT (KiCadRoutingTools); the module statically links Rust crates under MIT, MIT OR Apache-2.0 and BSD-2-Clause.",
+      "assets": [
+        {
+          "name": "KiCadRoutingTools-0.25.2.zip",
+          "sha256": "32367e0b7baef645cf4d74fe98352f398f109eec9daef3e7c84c06656aedbc5e",
+          "url": "https://github.com/drandyhaas/KiCadRoutingTools/releases/download/v0.25.2/KiCadRoutingTools-0.25.2.zip"
+        }
+      ]
     }
   ]
 }
