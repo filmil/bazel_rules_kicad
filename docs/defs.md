@@ -68,117 +68,6 @@ toolchain(
 | <a id="freerouting_toolchain-version"></a>version |  Freerouting's version, such as "2.5.0".   | String | required |  |
 
 
-<a id="kicad_autoroute"></a>
-
-## kicad_autoroute
-
-<pre>
-load("@hdlf_rules_kicad//kicad:defs.bzl", "kicad_autoroute")
-
-kicad_autoroute(<a href="#kicad_autoroute-name">name</a>, <a href="#kicad_autoroute-allow_unrouted">allow_unrouted</a>, <a href="#kicad_autoroute-max_passes">max_passes</a>, <a href="#kicad_autoroute-pcb">pcb</a>, <a href="#kicad_autoroute-ses">ses</a>)
-</pre>
-
-A board's copper, routed by Freerouting.
-
-```starlark
-kicad_pcb(
-    name = "placed",
-    board = "placed.kicad_pcb",     # footprints placed, nets assigned, no copper
-    design_rules = ":jlcpcb_rules",  # hdlf_rules_fab's fab_rules, or a .kicad_dru
-    netlist = ":netlist",
-)
-
-kicad_autoroute(
-    name = "routed",
-    pcb = ":placed",
-)
-
-kicad_pcb(
-    name = "pcb",
-    board = ":routed",              # routed.kicad_pcb
-    design_rules = ":jlcpcb_rules",
-    netlist = ":netlist",
-)
-
-kicad_drc_test(
-    name = "drc_test",
-    pcb = ":pcb",
-)
-```
-
-The output is `<name>.kicad_pcb`: the board of `pcb` with Freerouting's
-tracks and vias. Three actions make it:
-
-1. KiCad's own Python exports the board as Specctra DSN (`<name>.dsn`).
-   When `pcb` has design rules, every net class's clearance becomes at
-   least the largest `clearance` or `edge_clearance` minimum in them, and
-   its track width at least the largest `track_width` minimum, because
-   Freerouting keeps one clearance. Hole clearances stay the DRC's to
-   check.
-2. Freerouting routes it (`<name>.ses`), headless and on one thread, with
-   its telemetry, analytics and log file off, in an action without
-   network where the strategy allows.
-3. KiCad's Python imports the session into the board. New tracks and vias
-   get UUIDs from a seeded generator, so the same inputs give the same
-   board. A connection left unrouted fails the build, unless
-   `allow_unrouted`. It also writes the report below.
-
-Freerouting's result is not checked against the design rules: give the
-routed board to `kicad_drc_test`, and to `kicad_render` for its images.
-
-## A committed route
-
-Freerouting is not always reproducible: it has routed a board two ways
-from byte-identical inputs, for a reason not yet known. For a board that
-must come out the same on every build, route it once and commit the
-session:
-
-```starlark
-kicad_autoroute(
-    name = "routed",
-    pcb = ":placed",
-    ses = "routed.ses",             # Freerouting's session, committed
-)
-```
-
-With `ses`, the build imports that session and does not run Freerouting.
-The import first checks that the session was routed for the board's
-current placement, every component with the same footprint at the same
-place, side and rotation, and fails if not, naming the parts that moved.
-To route again, after the placement changes or to take a new route:
-
-```sh
-bazel build //pkg:routed --output_groups=reroute
-install -m 644 bazel-bin/pkg/routed.fresh.ses pkg/routed.ses
-```
-
-(Bazel's outputs are read-only; `install -m 644` writes a normal file.)
-
-The first session comes the same way from a target without `ses`
-(`bazel build //pkg:routed --output_groups=ses`, file `routed.ses`). The
-check covers placement only: a changed netlist or design rule leaves
-the session in place, and `kicad_drc_test` and the unrouted count are
-what find a route that no longer fits.
-
-The output group `report` holds `<name>.routing.md`, the routing for a
-person to read: per net, the track length on each copper layer, the
-tracks and the vias, and how many connections are left unrouted. The
-output groups `dsn` and `ses` hold the DSN and the session imported, and
-`reroute` Freerouting's session of this build: with `ses`, a new
-`<name>.fresh.ses`, routed only when that group is built.
-
-**ATTRIBUTES**
-
-
-| Name  | Description | Type | Mandatory | Default |
-| :------------- | :------------- | :------------- | :------------- | :------------- |
-| <a id="kicad_autoroute-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
-| <a id="kicad_autoroute-allow_unrouted"></a>allow_unrouted |  Write the board even when connections are left unrouted.   | Boolean | optional |  `False`  |
-| <a id="kicad_autoroute-max_passes"></a>max_passes |  Freerouting's most routing passes; 0 keeps Freerouting's own default.   | Integer | optional |  `0`  |
-| <a id="kicad_autoroute-pcb"></a>pcb |  The board to route (`kicad_pcb`): its footprints placed and their pads on nets. Copper it has already stays, and Freerouting routes around it.   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
-| <a id="kicad_autoroute-ses"></a>ses |  A committed Freerouting session (`.ses`) to import instead of routing. It must have been routed for the board's current placement. See "A committed route".   | <a href="https://bazel.build/concepts/labels">Label</a> | optional |  `None`  |
-
-
 <a id="kicad_bom"></a>
 
 ## kicad_bom
@@ -1317,6 +1206,163 @@ The test is visible to the module's root package, where
 | <a id="golden_test-golden"></a>golden |  the golden file, a checked-in file of this repository.   |  none |
 | <a id="golden_test-visibility"></a>visibility |  the test's visibility; default `["//:__pkg__"]`.   |  `None` |
 | <a id="golden_test-kwargs"></a>kwargs |  common test attributes, such as `size` and `tags`.   |  none |
+
+
+<a id="kicad_autoroute"></a>
+
+## kicad_autoroute
+
+<pre>
+load("@hdlf_rules_kicad//kicad:defs.bzl", "kicad_autoroute")
+
+kicad_autoroute(<a href="#kicad_autoroute-name">name</a>, <a href="#kicad_autoroute-pcb">pcb</a>, <a href="#kicad_autoroute-router">router</a>, <a href="#kicad_autoroute-allow_unrouted">allow_unrouted</a>, <a href="#kicad_autoroute-max_passes">max_passes</a>, <a href="#kicad_autoroute-ses">ses</a>, <a href="#kicad_autoroute-krt_args">krt_args</a>, <a href="#kicad_autoroute-kwargs">**kwargs</a>)
+</pre>
+
+A board's copper, routed by Freerouting or by KiCadRoutingTools.
+
+Freerouting is the default; `router = "krt"` picks KiCadRoutingTools.
+
+```starlark
+kicad_pcb(
+    name = "placed",
+    board = "placed.kicad_pcb",     # footprints placed, nets assigned, no copper
+    design_rules = ":jlcpcb_rules",  # hdlf_rules_fab's fab_rules, or a .kicad_dru
+    netlist = ":netlist",
+)
+
+kicad_autoroute(
+    name = "routed",
+    pcb = ":placed",
+)
+
+kicad_pcb(
+    name = "pcb",
+    board = ":routed",              # routed.kicad_pcb
+    design_rules = ":jlcpcb_rules",
+    netlist = ":netlist",
+)
+
+kicad_drc_test(
+    name = "drc_test",
+    pcb = ":pcb",
+)
+```
+
+With Freerouting, the output is `<name>.kicad_pcb`: the board of `pcb`
+with Freerouting's tracks and vias. Three actions make it:
+
+1. KiCad's own Python exports the board as Specctra DSN (`<name>.dsn`).
+   When `pcb` has design rules, every net class's clearance becomes at
+   least the largest `clearance` or `edge_clearance` minimum in them, and
+   its track width at least the largest `track_width` minimum, because
+   Freerouting keeps one clearance. Hole clearances stay the DRC's to
+   check.
+2. Freerouting routes it (`<name>.ses`), headless and on one thread, with
+   its telemetry, analytics and log file off, in an action without
+   network where the strategy allows.
+3. KiCad's Python imports the session into the board. New tracks and vias
+   get UUIDs from a seeded generator, so the same inputs give the same
+   board. A connection left unrouted fails the build, unless
+   `allow_unrouted`. It also writes the report below.
+
+Freerouting's result is not checked against the design rules: give the
+routed board to `kicad_drc_test`, and to `kicad_render` for its images.
+
+## A committed route
+
+Freerouting is not always reproducible: it has routed a board two ways
+from byte-identical inputs, for a reason not yet known. For a board that
+must come out the same on every build, route it once and commit the
+session:
+
+```starlark
+kicad_autoroute(
+    name = "routed",
+    pcb = ":placed",
+    ses = "routed.ses",             # Freerouting's session, committed
+)
+```
+
+With `ses`, the build imports that session and does not run Freerouting.
+The import first checks that the session was routed for the board's
+current placement, every component with the same footprint at the same
+place, side and rotation, and fails if not, naming the parts that moved.
+To route again, after the placement changes or to take a new route:
+
+```sh
+bazel build //pkg:routed --output_groups=reroute
+install -m 644 bazel-bin/pkg/routed.fresh.ses pkg/routed.ses
+```
+
+(Bazel's outputs are read-only; `install -m 644` writes a normal file.)
+
+The first session comes the same way from a target without `ses`
+(`bazel build //pkg:routed --output_groups=ses`, file `routed.ses`). The
+check covers placement only: a changed netlist or design rule leaves
+the session in place, and `kicad_drc_test` and the unrouted count are
+what find a route that no longer fits.
+
+## KiCadRoutingTools
+
+```starlark
+kicad_autoroute(
+    name = "routed",
+    pcb = ":placed",
+    router = "krt",
+)
+```
+
+With `router = "krt"`, KiCadRoutingTools routes the board
+(https://github.com/drandyhaas/KiCadRoutingTools, MIT). It works on the
+`.kicad_pcb` itself, with no DSN, and reads the board's design rules,
+conditional rules included, from the staged `.kicad_dru`, through the
+pinned kicad-cli. Two actions make `<name>.kicad_pcb`:
+
+1. KiCadRoutingTools' `route.py` routes the board, on rules_python's
+   Python 3.14 with pinned numpy, scipy and shapely wheels, in an action
+   without network. `krt_args` passes it more options, such as
+   `["--escalation", "board"]`, which narrows a failing net's tracks only
+   down to the board's own minimums, not the fab's floor.
+2. KiCad's Python counts the connections left unrouted and writes the
+   report below. A connection left unrouted fails the build, unless
+   `allow_unrouted`.
+
+The same inputs give the same board: new items get UUIDs from a
+generator seeded with the board, and Python's hashing and the numerical
+libraries' threads are fixed. So a committed route is not needed, and
+`ses` and `max_passes`, which are Freerouting's, are errors with
+`router = "krt"`.
+
+KiCadRoutingTools, Python 3.14 and the wheels are fetched only for a
+target with `router = "krt"`. Under Bazel 8, rules_python's rules ask for
+a C++ toolchain though they compile nothing; register one (such as
+hermetic_cc_toolchain's) to use `router = "krt"` there. Bazel 9 does not
+ask. Linux x86_64 only, as KiCad here.
+
+## Outputs
+
+The output group `report` holds `<name>.routing.md`, the routing for a
+person to read: per net, the track length on each copper layer, the
+tracks and the vias, and how many connections are left unrouted. With
+Freerouting, the output groups `dsn` and `ses` hold the DSN and the
+session imported, and `reroute` Freerouting's session of this build:
+with `ses`, a new `<name>.fresh.ses`, routed only when that group is
+built.
+
+
+**PARAMETERS**
+
+
+| Name  | Description | Default Value |
+| :------------- | :------------- | :------------- |
+| <a id="kicad_autoroute-name"></a>name |  The target's name; the output is `<name>.kicad_pcb`.   |  none |
+| <a id="kicad_autoroute-pcb"></a>pcb |  The board to route (`kicad_pcb`): its footprints placed and their pads on nets. Copper it has already stays, and the router routes around it.   |  none |
+| <a id="kicad_autoroute-router"></a>router |  `"freerouting"` (the default) or `"krt"`, KiCadRoutingTools.   |  `"freerouting"` |
+| <a id="kicad_autoroute-allow_unrouted"></a>allow_unrouted |  Write the board even when connections are left unrouted.   |  `False` |
+| <a id="kicad_autoroute-max_passes"></a>max_passes |  Freerouting only: its most routing passes; 0 or unset keeps Freerouting's own default.   |  `None` |
+| <a id="kicad_autoroute-ses"></a>ses |  Freerouting only: a committed Freerouting session (`.ses`) to import instead of routing. It must have been routed for the board's current placement. See "A committed route".   |  `None` |
+| <a id="kicad_autoroute-krt_args"></a>krt_args |  KiCadRoutingTools only: more options for its `route.py`.   |  `None` |
+| <a id="kicad_autoroute-kwargs"></a>kwargs |  The attributes every rule has, such as `tags` and `visibility`.   |  none |
 
 
 <a id="kicad_drc_test"></a>

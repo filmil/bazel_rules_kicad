@@ -26,7 +26,9 @@ footprint libraries of the same version: `@kicad_libs//:standard`,
 
 The extension also makes `@freerouting`, Freerouting's jar, which the
 registered Freerouting toolchain of `kicad_autoroute` runs; it is
-fetched only when a build routes a board.
+fetched only when a build routes a board. Likewise `@kicad_routing_tools`,
+KiCadRoutingTools 0.25.2, for `kicad_autoroute(router = "krt")`; it
+is fetched only when a build routes with it.
 
 KiCad's 3D model libraries come from a second extension, `models` in
 `@hdlf_rules_kicad//kicad:models.bzl`.
