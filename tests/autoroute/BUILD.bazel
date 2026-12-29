@@ -377,24 +377,17 @@ kicad_autoroute(
 )
 
 # A board with a copper pour, routed with router = "krt" (issue #116):
-# tests/fill_zones' copy of this board, with a GND zone on B.Cu.
+# tests/fill_zones' placed board (this board with a GND zone on B.Cu,
+# placed with this package's rules), with its netlist and fill rules.
 # KiCadRoutingTools checks pours with KiCad's exact zone fill, which no
 # board above has. The routed board must come out the same on every build.
 # GND may be left to its zone, as Freerouting leaves it, so the board is
 # filled with KiCad's filler and the DRC of the filled board fails if any
 # pad is still unconnected.
-kicad_pcb(
-    name = "pour_placed",
-    board = "//tests/fill_zones:board.kicad_pcb",
-    design_rules = "rules.kicad_dru",
-    netlist = "circuit.net",
-    deps = ["@kicad_libs//:footprints"],
-)
-
 kicad_autoroute(
     name = "pour_routed_krt",
     allow_unrouted = True,
-    pcb = ":pour_placed",
+    pcb = "//tests/fill_zones:placed",
     router = "krt",
 )
 
@@ -408,7 +401,7 @@ kicad_pcb(
     name = "pour_routed_krt_pcb",
     board = ":pour_routed_krt",
     design_rules = "//tests/fill_zones:rules_fill.kicad_dru",
-    netlist = "circuit.net",
+    netlist = "//tests/fill_zones:circuit.net",
     deps = ["@kicad_libs//:footprints"],
 )
 
@@ -421,7 +414,7 @@ kicad_pcb(
     name = "pour_filled_krt_pcb",
     board = ":pour_filled_krt",
     design_rules = "//tests/fill_zones:rules_fill.kicad_dru",
-    netlist = "circuit.net",
+    netlist = "//tests/fill_zones:circuit.net",
     deps = ["@kicad_libs//:footprints"],
 )
 
