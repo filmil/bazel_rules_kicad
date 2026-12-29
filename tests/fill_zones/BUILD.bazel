@@ -10,10 +10,11 @@
 # and use only tools from toolchains.
 load("//kicad:defs.bzl", "determinism_test", "golden_test", "kicad_autoroute", "kicad_drc_test", "kicad_fill_zones", "kicad_pcb", "kicad_render", "swap_test")
 
-# tests/autoroute routes this board with router = "krt" (issue #116).
+# tests/autoroute routes this board with router = "krt" (issue #116),
+# with this package's netlist and fill rules.
 exports_files(
     [
-        "board.kicad_pcb",
+        "circuit.net",
         "rules_fill.kicad_dru",
     ],
     visibility = ["//tests:__subpackages__"],
@@ -24,6 +25,7 @@ kicad_pcb(
     board = "board.kicad_pcb",
     design_rules = "//tests/autoroute:rules.kicad_dru",
     netlist = "circuit.net",
+    visibility = ["//tests:__subpackages__"],
     deps = ["@kicad_libs//:footprints"],
 )
 
